@@ -1,0 +1,86 @@
+# Judges' guide — Context Triage
+
+Timed, click-by-click, with the numbers you should see. Total: about
+10 minutes. If anything differs, the panel itself tells you why — see
+"Reading the honesty labels" at the end.
+
+**Requires Atlassian Cloud site with Rovo enabled** for Steps 5–6
+(agent + MCP). Steps 1–4 (the panel) work on any site.
+
+## Step 1 — Install (≈1 minute)
+
+Install the app from the installation link in the Devpost submission and
+approve the scopes. The app reads Jira work items and Teamwork Graph data
+as you (permission-filtered) and writes only when you confirm an action
+in the panel.
+
+## Step 2 — Seed the demo data (≈60–90 seconds)
+
+1. Create (or open) a Jira project with key **BIZOPS**.
+2. Open any issue in it and open the **Context Triage** panel.
+3. Click **Seed demo data (BIZOPS)**. Ten issues appear, labelled
+   `bizops-seed`. Clicking again is safe — the seeder refuses to
+   duplicate.
+4. One manual click the seeder cannot do for you (Atlassian Goals live
+   outside Jira): open the **Q4 Revenue Launch** goal in Atlas and link
+   issue **BIZOPS-1** to it. Until you do, the hero issue scores 90
+   instead of 100 — still High.
+5. On a fresh site the demo people (Maya Chen, etc.) do not exist, so
+   issues are created unassigned and the seeder lists what to assign.
+   Assign BIZOPS-1, BIZOPS-4 and BIZOPS-9 to the same person to reproduce
+   the bottleneck, or skip — the score does not depend on it.
+
+## Step 3 — The hero issue (≈2 minutes)
+
+Open **BIZOPS-1** — *"Approve enterprise contract redlines for the Q4
+launch"* — and read the panel top to bottom. You should see:
+
+- **Urgency & Business Impact: 90–100/100 (High)** — reasons include
+  "Overdue by 2 days", "Blocks 2 issues", and (after Step 2.4) "Linked
+  to goal Q4 Revenue Launch".
+- **Business goals impacted** naming the Q4 Revenue Launch goal,
+  labelled *via Teamwork Graph*.
+- **Blocks**: BIZOPS-2 and BIZOPS-3.
+- If the owner carries the seeded workload: a **Bottleneck** notice
+  (12 open items, threshold 10) with delegation candidates **Tom Alvarez
+  (1 open)** and **Priya Nair (2 open)**, lightest first.
+
+## Step 4 — Confirmed write actions (≈1 minute)
+
+Click **Apply priority** (or **Reassign to …**). Nothing is written yet:
+a confirmation appears first. Confirm, and the change is made in Jira —
+after the app re-checks your permissions. If you lack `EDIT_ISSUES` or
+`ASSIGN_ISSUES`, the buttons are disabled with the reason shown instead
+of failing silently.
+
+## Step 5 — Rovo agent (≈2 minutes)
+
+Open Rovo Chat → Browse agents → **Context Triage**. Try:
+
+- "How urgent is BIZOPS-1 and why?"
+- "Which teams and stakeholders are involved in BIZOPS-1?"
+- "Is the owner of BIZOPS-1 overloaded, and who on their team can take it?"
+
+Answers cite the same score and reasons as the panel — one engine,
+three surfaces.
+
+## Step 6 — MCP (≈2 minutes)
+
+- **Rovo Studio:** create a custom agent → Add tools → Connected apps →
+  Context Triage. Ask it for a priority briefing.
+- **Third-party client (optional):** as site admin, enable the tools
+  under Admin → Apps → Sites → *your site* → Connected apps → Context
+  Triage → Tools, then connect your MCP client to
+  `https://mcp.atlassian.com/forge/<appId>` and hand it `skill.md` from
+  the repository.
+
+## Reading the honesty labels
+
+- Source pills (top right of the panel): ✓ read, ○ read but genuinely
+  empty, ✗ could not be read (hover for the reason — missing graph
+  scope, rate limit, timeout). ✗ is never disguised as "no data".
+- The small print under *Stakeholders & team capacity* is the **scope
+  ledger**: which Teamwork Graph scopes were proven readable on this
+  exact run.
+- A yellow banner ("results may be incomplete") appears whenever any
+  source failed, so a partial answer is always labelled as partial.

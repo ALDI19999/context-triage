@@ -1,0 +1,149 @@
+# Context Triage — Forge manifest.
+# Drafted from the official manifest reference (DESIGN.md §4/§6.2).
+# `app.id` is written by `forge create` on build day 0 — do not invent one.
+# The `app.rovo` block becomes mandatory for apps defining `rovo:mcp` from
+# 5 Jan 2027; its exact schema MUST be re-verified against the manifest
+# reference on build day 0 before the first deploy (DESIGN.md R9).
+modules:
+  jira:issuePanel:
+    - key: context-triage-panel
+      resource: context-panel
+      resolver:
+        function: resolver
+      viewportSize: medium
+      title: Context Triage
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: context-triage-agent
+      name: Context Triage
+      description: Answers what a cross-functional request connects to, who is involved, whether the owner is overloaded, and what to do first — from Jira and the Teamwork Graph.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - How urgent is this request and why?
+        - Which teams and stakeholders are involved?
+        - Is the owner overloaded, and who on their team can take it?
+      actions:
+        - get-issue-context
+        - find-related-issues
+        - who-is-involved
+        - what-is-person-working-on
+        - suggest-priority
+  rovo:mcp:
+    - key: context-triage-mcp
+      name: Context Triage MCP
+      tools:
+        - get-issue-context
+        - find-related-issues
+        - who-is-involved
+        - what-is-person-working-on
+        - suggest-priority
+  action:
+    - key: get-issue-context
+      name: Get issue context
+      function: getIssueContext
+      actionVerb: GET
+      description: |
+        For one Jira issue, returns the issue, linked issues, assignee and reporter,
+        recent commenters, linked business goals, and the assignee's teams.
+        Use it for "summarize the context of OPS-123" or "what connects to this request".
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example OPS-123 or LEGAL-42. Leave empty to use the issue open on screen.
+    - key: find-related-issues
+      name: Find related issues
+      function: findRelatedIssues
+      actionVerb: GET
+      description: |
+        Lists issues linked to one Jira issue (including what it blocks and what
+        blocks it), plus other open issues assigned to the same person.
+        Use it for "what else relates to this" or "what is waiting on this".
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example OPS-123. Leave empty to use the issue open on screen.
+    - key: who-is-involved
+      name: Who is involved
+      function: whoIsInvolved
+      actionVerb: GET
+      description: |
+        For one Jira issue, lists who owns it, who requested it, who commented in
+        the last 90 days, the owner's teams and workload, any delegation
+        candidates on the owner's team, and the business goals it links to.
+        Use it for "who is involved in this" or "who should I ask about this".
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example OPS-123. Leave empty to use the issue open on screen.
+    - key: what-is-person-working-on
+      name: What is a person working on
+      function: whatIsPersonWorkingOn
+      actionVerb: GET
+      description: |
+        Lists the open Jira work items a person is assigned to, with status, and
+        the Atlassian teams they belong to. Use it for "what is Maya working on"
+        or "what am I working on". Leave person empty for the user asking.
+      inputs:
+        person:
+          title: Person
+          type: string
+          required: false
+          description: A person's name or email. Leave empty to mean the user who is asking.
+    - key: suggest-priority
+      name: Suggest priority
+      function: suggestPriority
+      actionVerb: GET
+      description: |
+        Scores one Jira issue's urgency and business impact from explicit,
+        published signals (due date, blockers, linked goals, cross-team
+        activity) and returns the score with human-readable reasons, plus a
+        separate bottleneck flag when the owner is overloaded.
+        Use it for "how urgent is this" or "what should I do first".
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example OPS-123. Leave empty to use the issue open on screen.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: getIssueContext
+      handler: index.getIssueContext
+    - key: findRelatedIssues
+      handler: index.findRelatedIssues
+    - key: whoIsInvolved
+      handler: index.whoIsInvolved
+    - key: whatIsPersonWorkingOn
+      handler: index.whatIsPersonWorkingOn
+    - key: suggestPriority
+      handler: index.suggestPriority
+resources:
+  - key: agent-prompt
+    path: prompts
+  - key: context-panel
+    path: static/context-panel/build
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - write:jira-work
+    - read:graph:issue:jira
+    - read:graph:issue-status:jira
+    - read:graph:issue-comment:jira
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:goal:atlassian
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/<SET BY forge create ON BUILD DAY 0>
+  # rovo:  # REQUIRED for rovo:mcp from 5 Jan 2027 — verify exact schema
+  #          (including `tag`) in the manifest reference on build day 0.
+  #   tag: context-triage

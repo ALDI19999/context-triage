@@ -1,0 +1,335 @@
+import { useCallback, useEffect, useState } from 'react';
+import { invoke, view, rovo } from '@forge/bridge';
+
+/**
+ * Context Triage panel.
+ *
+ * Layout follows the decision-first order (AUDIT-NEON delta 3): the
+ * recommendation is above the fold, context below it. Graph data is always
+ * labelled with its source (BEDAH-LIVE D15) and unreadable sources are
+ * shown as unreadable — never as empty (D26).
+ */
+
+const PRIORITY_LADDER = ['Lowest', 'Low', 'Medium', 'High', 'Highest'];
+
+function nextPriority(current) {
+  const i = PRIORITY_LADDER.indexOf(current);
+  if (i < 0) return 'High';
+  return PRIORITY_LADDER[Math.min(i + 1, PRIORITY_LADDER.length - 1)];
+}
+
+function SourcePill({ label, source }) {
+  if (!source) return null;
+  const symbol = source.status === 'read' ? '✓' : source.status === 'empty' ? '○' : '✗';
+  const title =
+    source.status === 'unreadable'
+      ? `Could not be read: ${source.reason || 'unknown error'}`
+      : source.status === 'empty'
+        ? 'Read — genuinely empty'
+        : 'Read';
+  return (
+    <span className={`pill pill-${source.status}`} title={title}>
+      {label} {symbol}
+    </span>
+  );
+}
+
+export default function App() {
+  const [issueKey, setIssueKey] = useState(null);
+  const [bundle, setBundle] = useState(null);
+  const [perms, setPerms] = useState(null);
+  const [error, setError] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
+  const [actionResult, setActionResult] = useState(null);
+  const [showWeights, setShowWeights] = useState(false);
+  const [rovoEnabled, setRovoEnabled] = useState(false);
+  const [seedState, setSeedState] = useState(null);
+
+  const load = useCallback(async (key) => {
+    try {
+      const data = await invoke('getIssueContext', { issueKey: key });
+      setBundle(data);
+      const p = await invoke('getWritePermissions', { issueKey: key });
+      setPerms(p);
+    } catch (e) {
+      setError(String((e && e.message) || e));
+    }
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const ctx = await view.getContext();
+        const key =
+          (ctx && ctx.extension && ctx.extension.issue && ctx.extension.issue.key) || null;
+        setIssueKey(key);
+        if (key) await load(key);
+        else setError('No issue in context — open this panel from a Jira issue.');
+      } catch (e) {
+        setError(String((e && e.message) || e));
+      }
+      try {
+        setRovoEnabled(Boolean(await rovo.isEnabled()));
+      } catch {
+        setRovoEnabled(false);
+      }
+    })();
+  }, [load]);
+
+  const apply = async () => {
+    if (!pendingAction) return;
+    try {
+      const res = await invoke('applyTriageAction', {
+        issueKey,
+        confirmed: true,
+        ...pendingAction.payload,
+      });
+      setActionResult(`Applied: ${res.action} on ${res.issueKey}.`);
+      setPendingAction(null);
+      await load(issueKey);
+    } catch (e) {
+      setActionResult(`Not applied: ${String((e && e.message) || e)}`);
+      setPendingAction(null);
+    }
+  };
+
+  const askAgent = async () => {
+    await rovo.open({
+      type: 'forge',
+      agentName: 'Context Triage',
+      agentKey: 'context-triage-agent',
+      prompt: `How urgent is ${issueKey} and why? Who is involved, and is the owner overloaded?`,
+    });
+  };
+
+  const seed = async () => {
+    setSeedState('Seeding BIZOPS demo data…');
+    try {
+      const res = await invoke('seedBizops', { projectKey: 'BIZOPS' });
+      setSeedState(
+        res.seeded
+          ? `Seeded ${Object.keys(res.createdKeys || {}).length} issues. ${(
+              res.checklist || []
+            ).join(' ')}`
+          : `Already seeded (${(res.existingKeys || []).join(', ')}).`,
+      );
+    } catch (e) {
+      setSeedState(`Seeding failed: ${String((e && e.message) || e)}`);
+    }
+  };
+
+  if (error) return <div className="panel error-box">Context Triage could not load: {error}</div>;
+  if (!bundle) return <div className="panel">Loading context…</div>;
+
+  const { issue, triage, delegation, goals, people, related, graphContext, notes } = bundle;
+  const canEdit = !perms || perms.EDIT_ISSUES !== false;
+  const canAssign = !perms || perms.ASSIGN_ISSUES !== false;
+  const suggested = nextPriority(issue.priority);
+
+  return (
+    <div className="panel">
+      <header className="issue-head">
+        <div>
+          <strong>{issue.key}</strong> — {issue.summary}
+          <div className="badges">
+            <span className="badge">{issue.status || 'No status'}</span>
+            <span className="badge">Priority: {issue.priority || 'None'}</span>
+            <span className="badge">
+              {issue.duedate ? `Due ${issue.duedate}` : 'No due date set — add one for SLA scoring'}
+            </span>
+          </div>
+        </div>
+        <div className="pills" aria-label="Source health">
+          <SourcePill label="Jira" source={graphContext.sources.jira} />
+          <SourcePill label="Graph" source={graphContext.sources.goals} />
+        </div>
+      </header>
+
+      {notes && notes.length > 0 && (
+        <div className="incomplete-banner">
+          Some sources could not be read — results may be incomplete.
+          <ul>
+            {notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <section className="hero">
+        <h2>Triage recommendation</h2>
+        <div className={`score score-${triage.level.toLowerCase()}`}>
+          {triage.score}/100 — {triage.level}
+        </div>
+        <p className="score-caption">Urgency &amp; Business Impact (deterministic, no LLM)</p>
+        <ul>
+          {triage.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+        <button type="button" className="linklike" onClick={() => setShowWeights(!showWeights)}>
+          {showWeights ? 'Hide' : 'How this score is calculated'}
+        </button>
+        {showWeights && (
+          <table className="weights">
+            <tbody>
+              <tr><td>Overdue</td><td>+40</td></tr>
+              <tr><td>Due within 2 days</td><td>+30</td></tr>
+              <tr><td>Due within 5 days</td><td>+15</td></tr>
+              <tr><td>Blocks another issue</td><td>+15 each (max +30)</td></tr>
+              <tr><td>Linked to a business goal</td><td>+20</td></tr>
+              <tr><td>Cross-team discussion this week (2+ people)</td><td>+10</td></tr>
+            </tbody>
+          </table>
+        )}
+
+        {triage.warnings && triage.warnings.length > 0 && (
+          <div className="warning">{triage.warnings.join(' ')}</div>
+        )}
+
+        {triage.bottleneck.active && (
+          <div className="bottleneck">
+            <strong>Bottleneck:</strong> {issue.assignee ? issue.assignee.name : 'The owner'} has{' '}
+            {triage.bottleneck.assigneeOpenCount} open items (threshold{' '}
+            {triage.bottleneck.threshold}). {triage.bottleneck.recommendation}
+            {delegation.length > 0 && (
+              <div>
+                Lighter teammates:{' '}
+                {delegation.map((d) => `${d.name} (${d.openCount} open)`).join(', ')}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="actions">
+          <button
+            type="button"
+            disabled={!canEdit}
+            title={canEdit ? '' : 'You do not have the EDIT_ISSUES permission on this issue'}
+            onClick={() =>
+              setPendingAction({
+                label: `Set priority of ${issue.key} to ${suggested}`,
+                payload: { action: 'setPriority', priorityName: suggested },
+              })
+            }
+          >
+            Apply priority: {suggested}
+          </button>
+          {delegation.map((d) => (
+            <button
+              key={d.accountId}
+              type="button"
+              disabled={!canAssign}
+              title={canAssign ? '' : 'You do not have the ASSIGN_ISSUES permission on this issue'}
+              onClick={() =>
+                setPendingAction({
+                  label: `Reassign ${issue.key} to ${d.name} (${d.openCount} open items)`,
+                  payload: { action: 'reassign', assigneeAccountId: d.accountId },
+                })
+              }
+            >
+              Reassign to {d.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={!canEdit}
+            onClick={() =>
+              setPendingAction({
+                label: `Add label "triage-reviewed" to ${issue.key}`,
+                payload: { action: 'addLabel', label: 'triage-reviewed' },
+              })
+            }
+          >
+            Add label triage-reviewed
+          </button>
+          {rovoEnabled && (
+            <button type="button" onClick={askAgent}>
+              Ask Context Triage
+            </button>
+          )}
+        </div>
+        {!canEdit && <p className="perm-note">Write actions are disabled: EDIT_ISSUES permission missing.</p>}
+        {actionResult && <p className="action-result">{actionResult}</p>}
+
+        {pendingAction && (
+          <div className="confirm" role="dialog" aria-modal="true">
+            <p>{pendingAction.label}? This writes to Jira immediately.</p>
+            <button type="button" onClick={apply}>Confirm</button>
+            <button type="button" onClick={() => setPendingAction(null)}>Cancel</button>
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h3>Business goals impacted <span className="source-tag">via Teamwork Graph</span></h3>
+        {goals.length === 0 ? (
+          <p>No linked business goals.</p>
+        ) : (
+          <ul>
+            {goals.map((g) => (
+              <li key={g.name}>{g.url ? <a href={g.url}>{g.name}</a> : g.name}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h3>Stakeholders &amp; team capacity <span className="source-tag">via Teamwork Graph</span></h3>
+        <p>
+          Owner: {issue.assignee ? issue.assignee.name : 'Unassigned'}
+          {people.assigneeOpenCount !== null && people.assigneeOpenCount !== undefined
+            ? ` — ${people.assigneeOpenCount} open items`
+            : ''}
+          <br />
+          Requester: {issue.reporter ? issue.reporter.name : 'Unknown'}
+          <br />
+          Teams: {people.teams.length ? people.teams.map((t) => t.name).join(', ') : 'None read'}
+        </p>
+        {people.commenters90d.length > 0 && (
+          <p>
+            Active in the last 90 days:{' '}
+            {people.commenters90d.map((c) => `${c.name} (${c.count})`).join(', ')}
+          </p>
+        )}
+        <p className="ledger">
+          Graph scopes read this run:{' '}
+          {graphContext.scopeLedger.map((s) => `${s.scope} ${s.readable ? '✓' : '✗'}`).join(' · ')}
+        </p>
+      </section>
+
+      <section>
+        <h3>Dependencies &amp; related work</h3>
+        {related.blocks.length === 0 && related.blockedBy.length === 0 && related.linked.length === 0 ? (
+          <p>No linked issues.</p>
+        ) : (
+          <ul>
+            {related.blocks.map((b) => (
+              <li key={b.key}>Blocks {b.key} — {b.summary} ({b.status})</li>
+            ))}
+            {related.blockedBy.map((b) => (
+              <li key={b.key}>Blocked by {b.key}</li>
+            ))}
+            {related.linked.map((l) => (
+              <li key={`${l.type}-${l.key}`}>{l.type}: {l.key}</li>
+            ))}
+          </ul>
+        )}
+        {related.assigneesOtherOpen.length > 0 && (
+          <p>
+            Owner&apos;s other open work:{' '}
+            {related.assigneesOtherOpen.map((w) => w.key).join(', ')}
+            {graphContext.coverage.assignedWork && graphContext.coverage.assignedWork.truncated
+              ? ' (list cut off — count may be incomplete)'
+              : ''}
+          </p>
+        )}
+      </section>
+
+      <footer className="seed">
+        <button type="button" onClick={seed}>Seed demo data (BIZOPS)</button>
+        {seedState && <p>{seedState}</p>}
+      </footer>
+    </div>
+  );
+}

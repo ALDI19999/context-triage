@@ -1,0 +1,118 @@
+# Context Triage
+
+**Cross-functional work intake, dependency & escalation triage for Jira.**
+When a request lands in Jira — a legal review, a launch approval, a finance
+sign-off — nobody can see what it connects to, who is overloaded, or what it
+is blocking. Context Triage puts the answer on the issue itself: a
+deterministic urgency score with reasons, the business goals at stake, the
+people and team capacity involved, and — when the owner is a bottleneck —
+a lighter teammate to delegate to, applied only after a human confirms.
+
+Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
+**Best app with Atlassian MCP** (primary), Best Teamwork Graph integration
+(safety net).
+
+## How it scores against the judging rubric
+
+| Criterion | Evidence in this repo |
+|---|---|
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **34 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
+| Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
+| Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
+| Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo + MCP), with workload-aware delegation and human-confirmed writes. The closest public rival lists the panel, the write action, and workload ranking as its own "What's next" — this app ships all three. |
+| Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed delegation. |
+| Bonus: Atlassian MCP | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`, reachable at `https://mcp.atlassian.com/forge/<appId>` after a site admin enables them (steps below). |
+| Bonus: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
+
+## What it does — one workflow, end to end
+
+1. A cross-functional request lands in Jira (e.g. *"Approve enterprise
+   contract redlines for the Q4 launch"*).
+2. The **panel** on the issue shows the Urgency & Business Impact score
+   with its reasons, the goals impacted, the stakeholders, and the
+   dependencies — assembled live from Jira + the Teamwork Graph.
+3. If the owner carries more than 10 open items, a **Bottleneck Flag**
+   appears (it never lowers the urgency) with the two lightest teammates
+   as delegation candidates.
+4. A person clicks **Apply priority** or **Reassign to …**, confirms, and
+   only then does the app write to Jira — after re-checking that person's
+   Jira permissions.
+5. The same answers are available in **Rovo Chat** ("How urgent is this
+   request and why?") and to **any MCP-capable agent** via the app's MCP
+   server + `skill.md`.
+
+## The scoring model — published on purpose
+
+Urgency & Business Impact Score (0–100). Every point is explainable; the
+weights below are the weights in `src/triage.js`, and `check:claims`
+fails if this table and the code ever drift apart.
+
+| Signal | Points |
+|---|---|
+| Overdue | +40 |
+| Due within 2 days | +30 |
+| Due within 5 days | +15 |
+| Blocks another issue | +15 each (max +30) |
+| Linked to a business goal | +20 |
+| Cross-team discussion this week (2+ people) | +10 |
+
+Levels: **High ≥ 70**, Medium ≥ 40, Low < 40. Done issues score 0.
+The Bottleneck Flag is reported separately: an overloaded owner is an
+execution risk, not a reason to call urgent work unimportant.
+
+## Demo data — recreate it in about a minute
+
+The panel contains a **Seed demo data (BIZOPS)** button that creates the
+complete scenario from the demo video — 10 cross-functional issues, a hero
+issue scoring High, an owner with 12 open items, and two delegation
+candidates — in roughly 60–90 seconds, idempotently. `JUDGES.md` walks
+through it with the exact numbers you should see.
+
+## Testing instructions for judges
+
+**Requires Atlassian Cloud site with Rovo enabled** for the agent and MCP
+surfaces. The Jira panel works on any site, with or without Rovo.
+
+1. Install the app from the installation link in the Devpost submission.
+2. Open any Jira issue — the **Context Triage** panel appears. For the
+   full scenario, follow `JUDGES.md` (seed BIZOPS, open the hero issue).
+3. Rovo Chat: open the **Context Triage** agent (Browse agents) and try
+   the conversation starters.
+4. MCP in Rovo Studio: create a custom agent → Add tools → Connected apps
+   → Context Triage.
+5. MCP from a third-party client (optional): a site admin enables the
+   tools under Admin → Apps → Sites → *your site* → Connected apps →
+   Context Triage → Tools, then connect to
+   `https://mcp.atlassian.com/forge/<appId>` (OAuth consent) and use
+   `skill.md` from this repo.
+
+## Honesty is a feature
+
+- Every data source in the panel is labelled **read**, **empty** (read —
+  genuinely nothing there), or **unreadable** (missing scope, rate limit,
+  timeout — with the reason). The app never presents "could not read" as
+  "nothing exists", and truncated lists report their coverage.
+- All reads run `asUser` and are permission-filtered: the app returns
+  nothing the caller could not already see in Jira. Zero external egress —
+  everything runs on Atlassian.
+- The only write path is propose-then-confirm in the panel, guarded by a
+  live permission re-check. The Rovo agent and the MCP tools are read-only.
+
+## Development
+
+```bash
+npm test            # 34 offline tests: scoring engine + BIZOPS smoke tests
+npm run check:claims  # re-verify README numbers against the code
+```
+
+Status: pre-build skeleton (December 2026). The manifest is complete
+except `app.id`, which `forge create` writes on build day 0, and the
+`app.rovo` metadata block, whose exact schema is re-verified against the
+manifest reference before the first deploy (it becomes mandatory for
+`rovo:mcp` apps on 5 Jan 2027). Security checks planned before
+submission: Atlassian's FSRT static analyser and `npm audit` clean,
+with results recorded here.
+
+## License
+
+MIT — see `LICENSE`. Built by ALDI FERDIANSYAH for Codegeist 2026.

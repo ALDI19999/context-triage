@@ -1,0 +1,123 @@
+'use strict';
+
+/**
+ * Context fetching — orchestrates Jira REST + Teamwork Graph reads and hands
+ * raw parts to the pure assembler (src/assemble.js).
+ *
+ * Failure isolation (BEDAH-GITHUB.md D33): every source is fetched in its own
+ * try/catch chain. One failing chain degrades to { error } for that source
+ * only; it never cancels the others. The assembler labels it "unreadable"
+ * so the UI/agent says "may be incomplete" instead of lying "no data".
+ *
+ * Fan-out is bounded on purpose (DESIGN.md §4.3): max 6 teammates probed for
+ * delegation loads, one 25-row page each, lists trimmed before returning so
+ * action payloads stay far below the ~1 MB / ~20s Rovo ceiling (target T8:
+ * <200 KB and <5s per action on BIZOPS data).
+ */
+
+const jira = require('./jira');
+const { twg, twgAll, Q, userAri, issueAri } = require('./twg');
+const { assembleContext } = require('./assemble');
+
+const MAX_TEAMMATES_PROBED = 6;
+const MAX_DELEGATION_CANDIDATES_SOURCE = 12;
+
+async function attempt(fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    return { error: String((err && err.message) || err) };
+  }
+}
+
+function ninetyDaysAgoIso() {
+  return new Date(Date.now() - 90 * 86400000).toISOString();
+}
+
+/**
+ * Fetch the full context bundle for one issue.
+ * @param {string} issueKey
+ * @param {object} payload - Forge request/action payload; payload.context
+ *   carries cloudId (needed to build Teamwork Graph issue ARIs).
+ */
+async function fetchContext(issueKey, payload) {
+  const cloudId = payload && payload.context && payload.context.cloudId;
+
+  const issueResult = await attempt(() => jira.getIssue(issueKey));
+  if (issueResult.error) {
+    return assembleContext({ issueKey, issueError: issueResult.error, now: new Date() });
+  }
+  const issue = issueResult;
+  const assigneeId = issue.fields && issue.fields.assignee && issue.fields.assignee.accountId;
+  const ari = cloudId && issue.id ? issueAri(cloudId, issue.id) : null;
+
+  const [comments, goals, assignedWork, teams] = await Promise.all([
+    ari
+      ? attempt(() => twgAll('jiraWorkItemComments', Q.issueComments, { id: ari, since: ninetyDaysAgoIso() }, 'contexttriage_issueComments'))
+      : Promise.resolve({ error: 'no cloudId/issue id in context — graph ARI unavailable' }),
+    ari
+      ? attempt(async () => {
+          const data = await twg(Q.issueGoals, { id: ari }, 'contexttriage_issueGoals');
+          return { items: data.jiraWorkItemGoals || [] };
+        })
+      : Promise.resolve({ error: 'no cloudId/issue id in context — graph ARI unavailable' }),
+    assigneeId
+      ? attempt(() => twgAll('atlassianUserAssignedJiraWorkItems', Q.assignedWorkItems, { userId: userAri(assigneeId) }, 'contexttriage_assignedWorkItems'))
+      : Promise.resolve({ items: [] }),
+    assigneeId
+      ? attempt(async () => {
+          const data = await twg(Q.userTeams, { userId: userAri(assigneeId) }, 'contexttriage_userTeams');
+          return { items: data.atlassianUserInTeams || [] };
+        })
+      : Promise.resolve({ items: [] }),
+  ]);
+
+  // Delegation loads: only when the assignee is overloaded (checked cheaply
+  // here; the assembler re-derives the flag from the same numbers).
+  let teamMembers = { items: [] };
+  let teamLoads;
+  const openCount = assignedWork && !assignedWork.error ? (assignedWork.items || []).length : null;
+  const firstTeam = teams && !teams.error && teams.items && teams.items[0];
+  if (openCount !== null && openCount > 10 && firstTeam) {
+    teamMembers = await attempt(async () => {
+      const data = await twg(Q.teamMembers, { teamAri: firstTeam.id }, 'contexttriage_teamMembers');
+      return { items: data.atlassianTeamMembers || [] };
+    });
+    if (!teamMembers.error) {
+      const members = (teamMembers.items || []).slice(0, MAX_DELEGATION_CANDIDATES_SOURCE);
+      const probed = members.slice(0, MAX_TEAMMATES_PROBED + 1); // +1: the assignee is in the list too
+      teamLoads = [];
+      for (const member of probed) {
+        const load = await attempt(() =>
+          twgAll('atlassianUserAssignedJiraWorkItems', Q.assignedWorkItems, { userId: userAri(member.accountId) }, 'contexttriage_assignedWorkItems'),
+        );
+        if (!load.error) {
+          teamLoads.push({ name: member.name, accountId: member.accountId, openCount: (load.items || []).length });
+        }
+      }
+    }
+  }
+
+  const siteUrl = payload && payload.context && payload.context.siteUrl;
+  return assembleContext({
+    issueKey,
+    issue,
+    webUrl: siteUrl ? `${siteUrl}/browse/${issueKey}` : null,
+    comments,
+    goals,
+    assignedWork,
+    teams,
+    teamMembers,
+    teamLoads,
+    now: new Date(),
+  });
+}
+
+/** Resolve "the issue open on screen" from a Rovo action payload. */
+function issueKeyFromPayload(payload, explicit) {
+  if (explicit) return explicit;
+  const ctx = (payload && payload.context && payload.context.jira) || {};
+  return ctx.issueKey || null;
+}
+
+module.exports = { fetchContext, issueKeyFromPayload };

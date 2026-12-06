@@ -1,0 +1,186 @@
+'use strict';
+
+/**
+ * Context bundle assembly — PURE (no Forge imports, unit-testable).
+ *
+ * This is the single source of truth (DESIGN.md §6.3): the Jira panel, the
+ * Rovo agent actions, and the MCP tools all render from this one bundle, so
+ * the three surfaces can never disagree.
+ *
+ * Honesty contract (BEDAH-LIVE.md D26, BEDAH-GITHUB.md D26/D27):
+ * - Every source is labelled 'read', 'empty' (read — genuinely nothing
+ *   there), or 'unreadable' (scope missing, rate limit, timeout — with the
+ *   reason). An unreadable source is never presented as an empty one.
+ * - When paging is cut off, coverage is reported ("showing 25 of 61" style)
+ *   instead of hidden.
+ * - `scopeLedger` records which Teamwork Graph scopes were proven readable
+ *   on this run, and names the ones that were not.
+ */
+
+const { scoreIssue } = require('./triage');
+
+const GRAPH_SCOPES = [
+  { key: 'issue', scope: 'read:graph:issue:jira', source: 'assignedWork' },
+  { key: 'issue-comment', scope: 'read:graph:issue-comment:jira', source: 'comments' },
+  { key: 'goal', scope: 'read:graph:goal:atlassian', source: 'goals' },
+  { key: 'user', scope: 'read:graph:user:atlassian', source: 'teams' },
+  { key: 'team', scope: 'read:graph:team:atlassian', source: 'teamMembers' },
+];
+
+function sourceStatus(result) {
+  if (!result || result.error) return { status: 'unreadable', reason: result ? result.error : 'not attempted' };
+  const items = result.items || [];
+  return items.length > 0
+    ? { status: 'read', count: items.length }
+    : { status: 'empty', count: 0 };
+}
+
+function countRecentDistinctCommenters(comments, now, days = 7) {
+  const since = now.getTime() - days * 86400000;
+  const people = new Set();
+  for (const c of comments || []) {
+    const t = Date.parse(c.createdAt || '');
+    if (!Number.isNaN(t) && t >= since && c.author && c.author.accountId) {
+      people.add(c.author.accountId);
+    }
+  }
+  return people.size;
+}
+
+function topCommenters(comments, limit = 5) {
+  const byPerson = new Map();
+  for (const c of comments || []) {
+    if (!c.author || !c.author.accountId) continue;
+    const entry = byPerson.get(c.author.accountId) || { name: c.author.name, accountId: c.author.accountId, count: 0 };
+    entry.count += 1;
+    byPerson.set(c.author.accountId, entry);
+  }
+  return [...byPerson.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+}
+
+/**
+ * @param {object} parts - raw fetched parts; each graph part is either
+ *   { items: [...] } or { error: string }. See src/context.js for fetching.
+ */
+function assembleContext(parts) {
+  const now = parts.now || new Date();
+  const issue = parts.issue || {};
+  const fields = issue.fields || {};
+
+  const comments = (parts.comments && parts.comments.items) || [];
+  const goals = (parts.goals && parts.goals.items) || [];
+  const assignedWork = (parts.assignedWork && parts.assignedWork.items) || [];
+  const teams = (parts.teams && parts.teams.items) || [];
+
+  const links = fields.issuelinks || [];
+  const blocks = links.filter((l) => l.type && l.type.name === 'Blocks' && l.outwardIssue);
+  const blockedBy = links.filter((l) => l.type && l.type.name === 'Blocks' && l.inwardIssue);
+
+  const assigneeOpenCount =
+    parts.assignedWork && !parts.assignedWork.error ? assignedWork.length : null;
+
+  const triage = scoreIssue({
+    duedate: fields.duedate || null,
+    statusName: (fields.status && fields.status.name) || '',
+    blocksCount: blocks.length,
+    blockedByKeys: blockedBy.map((l) => l.inwardIssue.key),
+    goalNames: goals.map((g) => g.name),
+    recentCommenterCount: countRecentDistinctCommenters(comments, now, 7),
+    assigneeOpenCount,
+    now,
+  });
+
+  // Workload-aware delegation (AUDIT-NEON delta 1, BEDAH-LIVE D14):
+  // only computed when the Bottleneck Flag is active; candidates are the
+  // assignee's own teammates, lightest first, assignee excluded.
+  let delegation = [];
+  if (triage.bottleneck.active && Array.isArray(parts.teamLoads)) {
+    const assigneeId = fields.assignee && fields.assignee.accountId;
+    delegation = parts.teamLoads
+      .filter((m) => m.accountId && m.accountId !== assigneeId)
+      .slice()
+      .sort((a, b) => a.openCount - b.openCount)
+      .slice(0, 2)
+      .map((m) => ({ name: m.name, accountId: m.accountId, openCount: m.openCount }));
+  }
+
+  const sources = {
+    jira: parts.issueError
+      ? { status: 'unreadable', reason: parts.issueError }
+      : { status: 'read' },
+    comments: sourceStatus(parts.comments),
+    goals: sourceStatus(parts.goals),
+    assignedWork: sourceStatus(parts.assignedWork),
+    teams: sourceStatus(parts.teams),
+    teamMembers: sourceStatus(parts.teamMembers),
+  };
+
+  const scopeLedger = GRAPH_SCOPES.map(({ key, scope, source }) => ({
+    scope,
+    readable: sources[source] && sources[source].status !== 'unreadable',
+    key,
+  }));
+
+  const coverage = {};
+  for (const name of ['assignedWork', 'comments']) {
+    if (parts[name] && parts[name].coverage) coverage[name] = parts[name].coverage;
+  }
+
+  const notes = [];
+  for (const [name, s] of Object.entries(sources)) {
+    if (s.status === 'unreadable') notes.push(`Source "${name}" could not be read (${s.reason}) — results may be incomplete`);
+  }
+  for (const [name, c] of Object.entries(coverage)) {
+    if (c.truncated) notes.push(`"${name}" was cut off at ${c.returned} rows — counts may be incomplete`);
+  }
+
+  return {
+    issue: {
+      key: issue.key || parts.issueKey || null,
+      summary: fields.summary || '',
+      status: (fields.status && fields.status.name) || '',
+      priority: (fields.priority && fields.priority.name) || '',
+      duedate: fields.duedate || null,
+      webUrl: parts.webUrl || null,
+      assignee: fields.assignee
+        ? { name: fields.assignee.displayName, accountId: fields.assignee.accountId }
+        : null,
+      reporter: fields.reporter
+        ? { name: fields.reporter.displayName, accountId: fields.reporter.accountId }
+        : null,
+    },
+    triage,
+    delegation,
+    goals: goals.map((g) => ({ name: g.name, url: g.url || null })),
+    people: {
+      teams: teams.map((t) => ({ id: t.id, name: t.displayName })),
+      commenters90d: topCommenters(comments, 5),
+      assigneeOpenCount,
+    },
+    related: {
+      blocks: blocks.map((l) => ({
+        key: l.outwardIssue.key,
+        summary: (l.outwardIssue.fields && l.outwardIssue.fields.summary) || '',
+        status: (l.outwardIssue.fields && l.outwardIssue.fields.status && l.outwardIssue.fields.status.name) || '',
+      })),
+      blockedBy: blockedBy.map((l) => ({ key: l.inwardIssue.key })),
+      linked: links
+        .filter((l) => l.type && l.type.name !== 'Blocks')
+        .map((l) => ({
+          type: l.type.name,
+          key: (l.outwardIssue || l.inwardIssue || {}).key || null,
+        })),
+      assigneesOtherOpen: assignedWork.slice(0, 5).map((w) => ({
+        key: w.key,
+        summary: w.summary,
+        status: (w.status && w.status.name) || '',
+        webUrl: w.webUrl || null,
+      })),
+    },
+    graphContext: { sources, scopeLedger, coverage },
+    notes,
+    complete: notes.length === 0,
+  };
+}
+
+module.exports = { assembleContext, countRecentDistinctCommenters, topCommenters, GRAPH_SCOPES };

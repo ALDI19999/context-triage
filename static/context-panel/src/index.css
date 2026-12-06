@@ -1,0 +1,58 @@
+:root {
+  --ink: #172b4d;
+  --muted: #5e6c84;
+  --line: #dfe1e6;
+  --accent: #0052cc;
+  --danger: #bf2600;
+  --warn-bg: #fffae6;
+  --ok: #006644;
+}
+
+body {
+  font-family: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+  margin: 0;
+  font-size: 14px;
+}
+
+.panel { padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+.issue-head { display: flex; justify-content: space-between; gap: 8px; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.badge { background: #f4f5f7; border: 1px solid var(--line); border-radius: 3px; padding: 1px 6px; font-size: 12px; }
+.pills { display: flex; gap: 6px; align-items: flex-start; }
+.pill { font-size: 12px; border-radius: 10px; padding: 1px 8px; border: 1px solid var(--line); }
+.pill-read { color: var(--ok); }
+.pill-empty { color: var(--muted); }
+.pill-unreadable { color: var(--danger); border-color: var(--danger); }
+
+.hero { border: 2px solid var(--accent); border-radius: 6px; padding: 12px; }
+.hero h2 { margin: 0 0 6px; font-size: 16px; }
+.score { font-size: 22px; font-weight: 700; }
+.score-high { color: var(--danger); }
+.score-medium { color: #974f0c; }
+.score-low { color: var(--muted); }
+.score-done { color: var(--ok); }
+.score-caption { color: var(--muted); margin: 2px 0 8px; font-size: 12px; }
+.weights { border-collapse: collapse; margin: 8px 0; }
+.weights td { border: 1px solid var(--line); padding: 2px 8px; font-size: 12px; }
+.linklike { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 13px; }
+
+.bottleneck, .warning { background: var(--warn-bg); border: 1px solid #ffe380; border-radius: 4px; padding: 8px; margin-top: 10px; }
+.incomplete-banner { background: var(--warn-bg); border: 1px solid #ffe380; border-radius: 4px; padding: 8px; }
+.error-box { color: var(--danger); }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.actions button, .seed button, .confirm button {
+  background: var(--accent); color: #fff; border: none; border-radius: 3px;
+  padding: 6px 10px; cursor: pointer; font-size: 13px;
+}
+.actions button:disabled { background: #a5adba; cursor: not-allowed; }
+.confirm { border: 1px solid var(--accent); border-radius: 4px; padding: 8px; margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.perm-note, .action-result { font-size: 12px; color: var(--muted); }
+
+section h3 { margin: 0 0 6px; font-size: 14px; }
+.source-tag { color: var(--muted); font-weight: 400; font-size: 12px; }
+.ledger { color: var(--muted); font-size: 11px; }
+.seed { border-top: 1px solid var(--line); padding-top: 10px; }
+.seed button { background: #f4f5f7; color: var(--ink); border: 1px solid var(--line); }
+ul { margin: 4px 0; padding-left: 18px; }
