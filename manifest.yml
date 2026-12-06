@@ -144,6 +144,14 @@ app:
   runtime:
     name: nodejs24.x
   id: ari:cloud:ecosystem::app/<SET BY forge create ON BUILD DAY 0>
-  # rovo:  # REQUIRED for rovo:mcp from 5 Jan 2027 — verify exact schema
-  #          (including `tag`) in the manifest reference on build day 0.
-  #   tag: context-triage
+  # rovo: REQUIRED for rovo:mcp (enforcement from 5 Jan 2027). Schema verified
+  # against the official manifest reference 6 Dec 2026 (BUILD-START-6DES.md §3):
+  # tag ≤8 chars, description ≤100 chars, keywords combined ≤50 chars.
+  rovo:
+    tag: ctriage
+    description: Cross-functional intake, dependency and escalation triage for Jira teams.
+    keywords:
+      - triage
+      - workload
+      - priority
+      - teamwork-graph
