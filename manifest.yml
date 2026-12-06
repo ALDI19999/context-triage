@@ -143,7 +143,7 @@ permissions:
 app:
   runtime:
     name: nodejs24.x
-  id: ari:cloud:ecosystem::app/<SET BY forge create ON BUILD DAY 0>
+  id: ari:cloud:ecosystem::app/5189145c-4be0-42b2-9c22-6940b03bb31b
   # rovo: REQUIRED for rovo:mcp (enforcement from 5 Jan 2027). Schema verified
   # against the official manifest reference 6 Dec 2026 (BUILD-START-6DES.md §3):
   # tag ≤8 chars, description ≤100 chars, keywords combined ≤50 chars.
