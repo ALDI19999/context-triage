@@ -16,7 +16,7 @@ modules:
   rovo:agent:
     - key: context-triage-agent
       name: Context Triage
-      description: Answers what a cross-functional request connects to, who is involved, whether the owner is overloaded, and what to do first — from Jira and the Teamwork Graph.
+      description: Triage cross-functional Jira requests: context, people, workload, next step.
       prompt: resource:agent-prompt;prompt.md
       conversationStarters:
         - How urgent is this request and why?
