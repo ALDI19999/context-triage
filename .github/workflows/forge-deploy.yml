@@ -1,0 +1,23 @@
+name: Forge Deploy (egress pivot)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm test
+      - run: npm install -g @forge/cli
+      - name: Forge login + deploy
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+        run: |
+          forge settings set usage-analytics false
+          echo "$FORGE_API_TOKEN" | forge login --read-token --non-interactive
+          forge whoami
+          forge deploy --environment development --non-interactive
