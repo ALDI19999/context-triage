@@ -13,6 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
       - run: npm test
+      - run: cd static/context-panel && npm install && npm run build
       - run: npm install -g @forge/cli
       - name: Forge login + deploy
         env:
