@@ -22,4 +22,8 @@ jobs:
           forge settings set usage-analytics false
           echo "$FORGE_API_TOKEN" | forge login --email "$FORGE_EMAIL" --read-token --non-interactive
           forge whoami
-          forge deploy --environment development --non-interactive
+      - name: Forge deploy
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+        run: forge deploy --environment development --non-interactive --verbose
