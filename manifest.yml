@@ -70,10 +70,7 @@ modules:
       name: Who is involved
       function: whoIsInvolved
       actionVerb: GET
-      description: |
-        For one Jira issue, lists who owns it, who requested it, who commented in
-        the last 90 days, the owner's teams and workload, any delegation
-        candidates on the owner's team, and the business goals it links to.
+      description: Lists owner, requester, commenters, teams, workload and goals for one Jira issue.
         Use it for "who is involved in this" or "who should I ask about this".
       inputs:
         issueKey:
@@ -99,11 +96,7 @@ modules:
       name: Suggest priority
       function: suggestPriority
       actionVerb: GET
-      description: |
-        Scores one Jira issue's urgency and business impact from explicit,
-        published signals (due date, blockers, linked goals, cross-team
-        activity) and returns the score with human-readable reasons, plus a
-        separate bottleneck flag when the owner is overloaded.
+      description: Scores urgency and business impact for one Jira issue with reasons and bottleneck flag.
         Use it for "how urgent is this" or "what should I do first".
       inputs:
         issueKey:
