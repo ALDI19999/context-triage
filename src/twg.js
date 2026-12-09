@@ -21,7 +21,9 @@
  * neither is portable to a judge's fresh site (DESIGN.md R10, K6).
  */
 
-const { api } = require('@forge/api');
+// @forge/api exposes `api` as the DEFAULT export; { api } would be undefined.
+const forgeApi = require('@forge/api');
+const api = forgeApi.default || forgeApi;
 const { Q, COMMENTS_SINCE, normalizeNode, isDoneWorkItem } = require('./twg-queries');
 
 const PAGE_SIZE = 25; // curated-query cap: first > 25 is an error

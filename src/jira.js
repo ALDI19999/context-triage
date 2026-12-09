@@ -10,7 +10,11 @@
  *   (src/index.js applyTriageAction) — never silently, never from the agent.
  */
 
-const { api, route } = require('@forge/api');
+// @forge/api exposes `api` as the DEFAULT export (import api, { route });
+// destructuring { api } yields undefined -> "reading 'asUser'" at runtime.
+const forgeApi = require('@forge/api');
+const api = forgeApi.default || forgeApi;
+const { route } = forgeApi;
 
 const ISSUE_FIELDS =
   'summary,status,priority,duedate,assignee,reporter,issuelinks,project,labels';
