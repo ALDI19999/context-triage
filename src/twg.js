@@ -72,11 +72,23 @@ async function twg(query, variables, operationName) {
   let lastError = null;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     try {
+      const client = api.asUser();
+      if (typeof client.requestTeamworkGraph !== 'function') {
+        // @forge/api < 6 has no Teamwork Graph method at all (measured live
+        // 10 Dec 2026 on 5.3.0: "requestTeamworkGraph is not a function").
+        throw new Error('requestTeamworkGraph unavailable — @forge/api version too old');
+      }
       const res = await withBudget(
-        api.asUser().requestTeamworkGraph(query, variables, operationName),
+        client.requestTeamworkGraph(query, variables, operationName),
         CALL_BUDGET_MS,
       );
-      const errors = (res && res.errors) || [];
+      // Backend SDK returns an APIResponse (fetch-like); the { data, errors }
+      // shape is only from the frontend @forge/bridge. Parse the body.
+      const body = res && typeof res.json === 'function' ? await res.json() : res;
+      if (res && typeof res.status === 'number' && res.status >= 400) {
+        throw new Error(`Teamwork Graph HTTP ${res.status}`);
+      }
+      const errors = (body && body.errors) || [];
       if (errors.length > 0) {
         if (isRateLimited(errors) && attempt < MAX_ATTEMPTS - 1) {
           await sleep(300 * 2 ** attempt);
@@ -86,7 +98,7 @@ async function twg(query, variables, operationName) {
           `Teamwork Graph errors: ${errors.map((e) => e.message || 'unknown').join('; ')}`,
         );
       }
-      return (res && res.data) || {};
+      return (body && body.data) || {};
     } catch (err) {
       lastError = err;
       // GraphQL validation/scope errors will not heal by retrying; only

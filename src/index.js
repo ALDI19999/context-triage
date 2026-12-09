@@ -41,7 +41,16 @@ resolver.define('getWritePermissions', async (req) => {
 
 resolver.define('seedBizops', async (req) => {
   const projectKey = (req.payload && req.payload.projectKey) || 'BIZOPS';
-  return seedBizops(projectKey);
+  // Fallback target: the project of the issue this panel was opened from,
+  // used when BIZOPS is not visible to the seeding user (seed.js).
+  const contextIssueKey =
+    req.context &&
+    req.context.extension &&
+    req.context.extension.issue &&
+    req.context.extension.issue.key;
+  const issueKey = (req.payload && req.payload.issueKey) || contextIssueKey || '';
+  const fallbackProjectKey = String(issueKey).split('-')[0] || null;
+  return seedBizops(projectKey, fallbackProjectKey);
 });
 
 resolver.define('applyTriageAction', async (req) => {

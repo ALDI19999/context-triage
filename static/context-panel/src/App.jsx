@@ -109,7 +109,7 @@ export default function App() {
     setSeeding(true);
     setSeedState('Seeding BIZOPS demo data…');
     try {
-      const res = await invoke('seedBizops', { projectKey: 'BIZOPS' });
+      const res = await invoke('seedBizops', { projectKey: 'BIZOPS', issueKey });
       setSeedState(
         res.seeded
           ? `Seeded ${Object.keys(res.createdKeys || {}).length + (res.workloadKeys || []).length} issues. ${(
@@ -341,7 +341,8 @@ export default function App() {
           </button>
         ) : (
           <span>
-            Create 19 demo issues in project BIZOPS?{' '}
+            Create 19 demo issues in project BIZOPS (or this project if BIZOPS is not
+            visible to you)?{' '}
             <button type="button" disabled={seeding} onClick={seed}>Confirm seed</button>{' '}
             <button type="button" onClick={() => setSeedConfirm(false)}>Cancel</button>
           </span>

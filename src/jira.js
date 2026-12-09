@@ -97,6 +97,21 @@ async function reassign(issueKey, accountId) {
   if (!res.ok) throw new Error(`Reassign failed: HTTP ${res.status}`);
 }
 
+/**
+ * Project visibility as the interacting user. Returns the project object,
+ * or null when Jira will not show it (missing project OR no Browse
+ * permission — Jira deliberately makes the two indistinguishable).
+ * Measured live 10 Dec 2026: BIZOPS accepted issue creation yet was
+ * invisible in search/JQL, so seeded issues could never be opened.
+ */
+async function getProject(projectKey) {
+  const res = await (await asUser()).requestJira(route`/rest/api/3/project/${projectKey}`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
 /** Seeder helpers (BIZOPS demo data, src/seed.js). */
 async function createIssue(fields) {
   const res = await (await asUser()).requestJira(route`/rest/api/3/issue`, {
@@ -153,6 +168,7 @@ module.exports = {
   setPriority,
   addLabel,
   reassign,
+  getProject,
   createIssue,
   createIssueLink,
   addComment,

@@ -101,13 +101,54 @@ function issueFields(projectKey, spec, assigneeId) {
   return fields;
 }
 
-async function seedBizops(projectKey) {
-  if (!/^[A-Z][A-Z0-9_]{1,9}$/.test(String(projectKey || ''))) {
-    throw new Error(`Invalid project key "${projectKey}" — expected e.g. BIZOPS`);
+const PROJECT_KEY_RE = /^[A-Z][A-Z0-9_]{1,9}$/;
+
+/**
+ * Pick where demo issues land. The requested project (BIZOPS) is used only
+ * when the seeding user can actually SEE it; otherwise fall back to the
+ * project of the issue the panel was opened from. Seeding into an
+ * invisible project "succeeds" (create permission) but the issues can
+ * never be opened or found in JQL (measured live 10 Dec 2026).
+ */
+function chooseSeedProject(requested, requestedVisible, fallback, fallbackVisible) {
+  if (requestedVisible) return requested;
+  if (fallback && fallback !== requested && fallbackVisible) return fallback;
+  return null;
+}
+
+async function seedBizops(requestedProjectKey, fallbackProjectKey) {
+  if (!PROJECT_KEY_RE.test(String(requestedProjectKey || ''))) {
+    throw new Error(`Invalid project key "${requestedProjectKey}" — expected e.g. BIZOPS`);
+  }
+  const fallback =
+    fallbackProjectKey && PROJECT_KEY_RE.test(String(fallbackProjectKey))
+      ? String(fallbackProjectKey)
+      : null;
+  const requestedVisible = Boolean(await jira.getProject(requestedProjectKey));
+  const fallbackVisible =
+    fallback && fallback !== requestedProjectKey ? Boolean(await jira.getProject(fallback)) : false;
+  const projectKey = chooseSeedProject(
+    requestedProjectKey,
+    requestedVisible,
+    fallback,
+    fallbackVisible,
+  );
+  if (!projectKey) {
+    throw new Error(
+      `Project ${requestedProjectKey} is not visible to you (missing or no Browse permission), ` +
+        'so seeded issues would be unopenable. Open this panel from an issue in a project ' +
+        'you can browse and seed again — the demo data will land there instead.',
+    );
   }
   const existing = await findSeededIssues(projectKey);
   if (existing.length > 0) {
-    return { seeded: false, reason: 'already-seeded', existingKeys: existing };
+    return {
+      seeded: false,
+      reason: 'already-seeded',
+      projectKey,
+      requestedProjectKey,
+      existingKeys: existing,
+    };
   }
 
   const accountByPerson = {};
@@ -115,6 +156,11 @@ async function seedBizops(projectKey) {
     accountByPerson[person.key] = await resolveUser(person.name);
   }
   const checklist = [];
+  if (projectKey !== requestedProjectKey) {
+    checklist.push(
+      `Project ${requestedProjectKey} is not visible to you — seeded into ${projectKey} instead so every demo issue is openable`,
+    );
+  }
   if (!accountByPerson.maya) {
     try {
       const me = await jira.myself();
@@ -195,14 +241,31 @@ async function seedBizops(projectKey) {
     checklist.push(`Partial seed — ${failures.length} step(s) failed: ${failures.join('; ')}`);
   }
 
+  // Prove the seeded issues are actually findable by the seeding user —
+  // creation alone proved nothing on 10 Dec 2026 (invisible BIZOPS).
+  let visibleSeededKeys = [];
+  try {
+    visibleSeededKeys = await findSeededIssues(projectKey);
+  } catch {
+    visibleSeededKeys = [];
+  }
+  const createdCount = Object.keys(createdKeys).length + fillerKeys.length;
+  checklist.push(
+    visibleSeededKeys.length > 0
+      ? `Verified visible: ${visibleSeededKeys.length} seeded issue(s) searchable in ${projectKey} (labels = ${SEED_LABEL})`
+      : `Warning: ${createdCount} issue(s) created in ${projectKey} but none are searchable yet — check Browse permission / search indexing`,
+  );
+
   return {
     seeded: Object.keys(createdKeys).length > 0,
     projectKey,
+    requestedProjectKey,
     createdKeys,
     workloadKeys: fillerKeys,
+    visibleSeededKeys,
     failures,
     checklist,
   };
 }
 
-module.exports = { seedBizops, WORKLOAD_FILLER_COUNT };
+module.exports = { seedBizops, chooseSeedProject, WORKLOAD_FILLER_COUNT };
