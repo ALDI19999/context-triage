@@ -12,7 +12,9 @@
  * on a live site, silently degrading every graph source to "unreadable".
  *
  * Field names verified against the official object-type pages:
- * JiraWorkItem { id key summary webUrl status { name key } },
+ * JiraWorkItem { id key summary webUrl status { name statusCategory { key } } }
+ * (live 10 Dec 2026: JiraWorkItemStatus has NO `key` field — FieldUndefined;
+ * the category key new/indeterminate/done lives on statusCategory),
  * AtlassianTeam { id displayName }, AtlassianGoal { id name url },
  * JiraWorkItemComment { createdAt author { name } },
  * AtlassianUser { accountId name }.
@@ -24,7 +26,7 @@ const Q = {
   assignedWorkItems: `
     query contexttriage_assignedWorkItems($userId: ID!, $first: Int, $after: String) {
       atlassianUserAssignedJiraWorkItems(userId: $userId, first: $first, after: $after) {
-        edges { node { ... on JiraWorkItem { id key summary webUrl status { name key } } } }
+        edges { node { ... on JiraWorkItem { id key summary webUrl status { name statusCategory { key } } } } }
         pageInfo { hasNextPage endCursor }
       }
     }`,
@@ -77,7 +79,8 @@ function normalizeNode(node) {
 
 function isDoneWorkItem(item) {
   const status = (item && item.status) || {};
-  return status.key === 'done' || /^(done|closed|resolved)$/i.test(String(status.name || ''));
+  const categoryKey = (status.statusCategory && status.statusCategory.key) || status.key;
+  return categoryKey === 'done' || /^(done|closed|resolved)$/i.test(String(status.name || ''));
 }
 
 module.exports = { Q, COMMENTS_SINCE, normalizeNode, isDoneWorkItem };

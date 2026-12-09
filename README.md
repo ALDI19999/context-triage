@@ -16,7 +16,7 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **45 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **46 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
 | Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo + MCP), with workload-aware delegation and human-confirmed writes. Panel, confirmed write action, and workload-aware delegation ship together in one workflow, not as a roadmap. |
@@ -102,7 +102,7 @@ surfaces. The Jira panel works on any site, with or without Rovo.
 ## Development
 
 ```bash
-npm test            # 45 offline tests: scoring engine + BIZOPS smoke tests
+npm test            # 46 offline tests: scoring engine + BIZOPS smoke tests
 npm run check:claims  # re-verify README numbers against the code
 ```
 

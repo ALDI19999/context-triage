@@ -31,8 +31,14 @@ test('normalizeNode maps title->summary and author displayName->name', () => {
   assert.deepEqual(n.author, { name: 'Maya', accountId: 'a1' });
 });
 
-test('isDoneWorkItem recognises status key and name', () => {
-  assert.equal(isDoneWorkItem({ status: { key: 'done', name: 'Done' } }), true);
+test('assignedWork query uses statusCategory.key (status.key is FieldUndefined live)', () => {
+  assert.match(Q.assignedWorkItems, /status \{ name statusCategory \{ key \} \}/);
+  assert.doesNotMatch(Q.assignedWorkItems, /status \{ name key \}/);
+});
+
+test('isDoneWorkItem recognises statusCategory key and name', () => {
+  assert.equal(isDoneWorkItem({ status: { name: 'Done', statusCategory: { key: 'done' } } }), true);
+  assert.equal(isDoneWorkItem({ status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } } }), false);
   assert.equal(isDoneWorkItem({ status: { name: 'Closed' } }), true);
   assert.equal(isDoneWorkItem({ status: { key: 'indeterminate', name: 'In Progress' } }), false);
   assert.equal(isDoneWorkItem({}), false);
