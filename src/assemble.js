@@ -18,6 +18,7 @@
  */
 
 const { scoreIssue } = require('./triage');
+const { isDoneWorkItem } = require('./twg-queries');
 
 const GRAPH_SCOPES = [
   { key: 'issue', scope: 'read:graph:issue:jira', source: 'assignedWork' },
@@ -69,7 +70,7 @@ function assembleContext(parts) {
 
   const comments = (parts.comments && parts.comments.items) || [];
   const goals = (parts.goals && parts.goals.items) || [];
-  const assignedWork = (parts.assignedWork && parts.assignedWork.items) || [];
+  const assignedWork = ((parts.assignedWork && parts.assignedWork.items) || []).filter((w) => !isDoneWorkItem(w));
   const teams = (parts.teams && parts.teams.items) || [];
 
   const links = fields.issuelinks || [];

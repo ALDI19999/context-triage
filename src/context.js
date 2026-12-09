@@ -16,7 +16,7 @@
  */
 
 const jira = require('./jira');
-const { twg, twgAll, Q, userAri, issueAri } = require('./twg');
+const { twgAll, Q, COMMENTS_SINCE, isDoneWorkItem, userAri, issueAri } = require('./twg');
 const { assembleContext } = require('./assemble');
 
 const MAX_TEAMMATES_PROBED = 6;
@@ -30,9 +30,6 @@ async function attempt(fn) {
   }
 }
 
-function ninetyDaysAgoIso() {
-  return new Date(Date.now() - 90 * 86400000).toISOString();
-}
 
 /**
  * Fetch the full context bundle for one issue.
@@ -53,48 +50,41 @@ async function fetchContext(issueKey, payload) {
 
   const [comments, goals, assignedWork, teams] = await Promise.all([
     ari
-      ? attempt(() => twgAll('jiraWorkItemComments', Q.issueComments, { id: ari, since: ninetyDaysAgoIso() }, 'contexttriage_issueComments'))
+      ? attempt(() => twgAll('jiraWorkItemComments', Q.issueComments, { id: ari, since: COMMENTS_SINCE }, 'contexttriage_issueComments'))
       : Promise.resolve({ error: 'no cloudId/issue id in context — graph ARI unavailable' }),
     ari
-      ? attempt(async () => {
-          const data = await twg(Q.issueGoals, { id: ari }, 'contexttriage_issueGoals');
-          return { items: data.jiraWorkItemGoals || [] };
-        })
+      ? attempt(() => twgAll('jiraWorkItemGoals', Q.issueGoals, { id: ari }, 'contexttriage_issueGoals'))
       : Promise.resolve({ error: 'no cloudId/issue id in context — graph ARI unavailable' }),
     assigneeId
       ? attempt(() => twgAll('atlassianUserAssignedJiraWorkItems', Q.assignedWorkItems, { userId: userAri(assigneeId) }, 'contexttriage_assignedWorkItems'))
-      : Promise.resolve({ items: [] }),
+      : Promise.resolve({ error: 'issue is unassigned — owner workload not applicable' }),
     assigneeId
-      ? attempt(async () => {
-          const data = await twg(Q.userTeams, { userId: userAri(assigneeId) }, 'contexttriage_userTeams');
-          return { items: data.atlassianUserInTeams || [] };
-        })
-      : Promise.resolve({ items: [] }),
+      ? attempt(() => twgAll('atlassianUserInTeams', Q.userTeams, { userId: userAri(assigneeId) }, 'contexttriage_userTeams'))
+      : Promise.resolve({ error: 'issue is unassigned — owner teams not applicable' }),
   ]);
 
   // Delegation loads: only when the assignee is overloaded (checked cheaply
   // here; the assembler re-derives the flag from the same numbers).
   let teamMembers = { items: [] };
   let teamLoads;
-  const openCount = assignedWork && !assignedWork.error ? (assignedWork.items || []).length : null;
+  const openCount = assignedWork && !assignedWork.error ? (assignedWork.items || []).filter((w) => !isDoneWorkItem(w)).length : null;
   const firstTeam = teams && !teams.error && teams.items && teams.items[0];
   if (openCount !== null && openCount > 10 && firstTeam) {
-    teamMembers = await attempt(async () => {
-      const data = await twg(Q.teamMembers, { teamAri: firstTeam.id }, 'contexttriage_teamMembers');
-      return { items: data.atlassianTeamMembers || [] };
-    });
+    teamMembers = await attempt(() => twgAll('atlassianTeamMembers', Q.teamMembers, { teamAri: firstTeam.id }, 'contexttriage_teamMembers'));
     if (!teamMembers.error) {
       const members = (teamMembers.items || []).slice(0, MAX_DELEGATION_CANDIDATES_SOURCE);
       const probed = members.slice(0, MAX_TEAMMATES_PROBED + 1); // +1: the assignee is in the list too
-      teamLoads = [];
-      for (const member of probed) {
-        const load = await attempt(() =>
-          twgAll('atlassianUserAssignedJiraWorkItems', Q.assignedWorkItems, { userId: userAri(member.accountId) }, 'contexttriage_assignedWorkItems'),
-        );
-        if (!load.error) {
-          teamLoads.push({ name: member.name, accountId: member.accountId, openCount: (load.items || []).length });
-        }
-      }
+      const loads = await Promise.all(
+        probed.map(async (member) => {
+          const load = await attempt(() =>
+            twgAll('atlassianUserAssignedJiraWorkItems', Q.assignedWorkItems, { userId: userAri(member.accountId) }, 'contexttriage_assignedWorkItems'),
+          );
+          return load.error
+            ? null
+            : { name: member.name, accountId: member.accountId, openCount: (load.items || []).filter((w) => !isDoneWorkItem(w)).length };
+        }),
+      );
+      teamLoads = loads.filter(Boolean);
     }
   }
 

@@ -22,6 +22,7 @@
  */
 
 const { api } = require('@forge/api');
+const { Q, COMMENTS_SINCE, normalizeNode, isDoneWorkItem } = require('./twg-queries');
 
 const PAGE_SIZE = 25; // curated-query cap: first > 25 is an error
 const MAX_PAGES = 4;
@@ -86,6 +87,11 @@ async function twg(query, variables, operationName) {
       return (res && res.data) || {};
     } catch (err) {
       lastError = err;
+      // GraphQL validation/scope errors will not heal by retrying; only
+      // budget overruns and transport failures are worth another attempt.
+      const msg = String((err && err.message) || err);
+      const transient = /budget|fetch|network|ECONN|ETIMEDOUT|HTTP 5\d\d/i.test(msg);
+      if (!transient) throw err;
       if (attempt < MAX_ATTEMPTS - 1) await sleep(300 * 2 ** attempt);
     }
   }
@@ -106,11 +112,11 @@ async function twgAll(field, query, variables, operationName) {
     const data = await twg(query, { ...variables, first: PAGE_SIZE, after }, operationName);
     const result = data ? data[field] : undefined;
     if (Array.isArray(result)) {
-      items.push(...result);
+      items.push(...result.map(normalizeNode));
       break; // plain list field — nothing more to page
     }
     const nodes = (result && (result.nodes || result.edges?.map((e) => e.node))) || [];
-    items.push(...nodes.filter(Boolean));
+    items.push(...nodes.filter(Boolean).map(normalizeNode));
     const pageInfo = (result && result.pageInfo) || {};
     if (!pageInfo.hasNextPage) break;
     after = pageInfo.endCursor;
@@ -120,31 +126,6 @@ async function twgAll(field, query, variables, operationName) {
   return { items, coverage: { returned: items.length, truncated } };
 }
 
-/** Curated queries (field names verified against the official catalog, DESIGN.md §5.4). */
-const Q = {
-  assignedWorkItems: `
-    query contexttriage_assignedWorkItems($userId: ID!, $first: Int, $after: String) {
-      atlassianUserAssignedJiraWorkItems(userId: $userId, first: $first, after: $after) {
-        key summary webUrl status { name }
-      }
-    }`,
-  userTeams: `
-    query contexttriage_userTeams($userId: ID!) {
-      atlassianUserInTeams(userId: $userId) { id displayName }
-    }`,
-  teamMembers: `
-    query contexttriage_teamMembers($teamAri: ID!) {
-      atlassianTeamMembers(teamAri: $teamAri) { accountId name }
-    }`,
-  issueComments: `
-    query contexttriage_issueComments($id: ID!, $since: String!) {
-      jiraWorkItemComments(id: $id, since: $since) { createdAt author { name accountId } }
-    }`,
-  issueGoals: `
-    query contexttriage_issueGoals($id: ID!) {
-      jiraWorkItemGoals(id: $id) { name url }
-    }`,
-};
 
 function userAri(accountId) {
   return `ari:cloud:identity::user/${accountId}`;
@@ -154,4 +135,4 @@ function issueAri(cloudId, numericIssueId) {
   return `ari:cloud:jira:${cloudId}:issue/${numericIssueId}`;
 }
 
-module.exports = { twg, twgAll, Q, userAri, issueAri, PAGE_SIZE, MAX_PAGES, CALL_BUDGET_MS };
+module.exports = { twg, twgAll, Q, COMMENTS_SINCE, isDoneWorkItem, userAri, issueAri, PAGE_SIZE, MAX_PAGES, CALL_BUDGET_MS };

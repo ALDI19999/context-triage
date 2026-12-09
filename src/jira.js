@@ -132,7 +132,16 @@ async function addComment(issueKey, text) {
   if (!res.ok) throw new Error(`Add comment failed: HTTP ${res.status}`);
 }
 
+async function myself() {
+  const res = await (await asUser()).requestJira(route`/rest/api/3/myself`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(`Jira myself failed: HTTP ${res.status}`);
+  return res.json(); // { accountId, displayName, ... }
+}
+
 module.exports = {
+  myself,
   getIssue,
   searchJql,
   findUsers,

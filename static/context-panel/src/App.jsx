@@ -44,6 +44,8 @@ export default function App() {
   const [showWeights, setShowWeights] = useState(false);
   const [rovoEnabled, setRovoEnabled] = useState(false);
   const [seedState, setSeedState] = useState(null);
+  const [seedConfirm, setSeedConfirm] = useState(false);
+  const [seeding, setSeeding] = useState(false);
 
   const load = useCallback(async (key) => {
     try {
@@ -103,18 +105,22 @@ export default function App() {
   };
 
   const seed = async () => {
+    setSeedConfirm(false);
+    setSeeding(true);
     setSeedState('Seeding BIZOPS demo data…');
     try {
       const res = await invoke('seedBizops', { projectKey: 'BIZOPS' });
       setSeedState(
         res.seeded
-          ? `Seeded ${Object.keys(res.createdKeys || {}).length} issues. ${(
+          ? `Seeded ${Object.keys(res.createdKeys || {}).length + (res.workloadKeys || []).length} issues. ${(
               res.checklist || []
             ).join(' ')}`
           : `Already seeded (${(res.existingKeys || []).join(', ')}).`,
       );
     } catch (e) {
       setSeedState(`Seeding failed: ${String((e && e.message) || e)}`);
+    } finally {
+      setSeeding(false);
     }
   };
 
@@ -122,8 +128,8 @@ export default function App() {
   if (!bundle) return <div className="panel">Loading context…</div>;
 
   const { issue, triage, delegation, goals, people, related, graphContext, notes } = bundle;
-  const canEdit = !perms || perms.EDIT_ISSUES !== false;
-  const canAssign = !perms || perms.ASSIGN_ISSUES !== false;
+  const canEdit = Boolean(perms && perms.EDIT_ISSUES === true);
+  const canAssign = Boolean(perms && perms.ASSIGN_ISSUES === true);
   const suggested = nextPriority(issue.priority);
 
   return (
@@ -264,7 +270,9 @@ export default function App() {
       <section>
         <h3>Business goals impacted <span className="source-tag">via Teamwork Graph</span></h3>
         {goals.length === 0 ? (
-          <p>No linked business goals.</p>
+          <p>{graphContext.sources.goals && graphContext.sources.goals.status === 'unreadable'
+            ? 'Goals could not be read — this does not mean none are linked.'
+            : 'No linked business goals.'}</p>
         ) : (
           <ul>
             {goals.map((g) => (
@@ -284,7 +292,7 @@ export default function App() {
           <br />
           Requester: {issue.reporter ? issue.reporter.name : 'Unknown'}
           <br />
-          Teams: {people.teams.length ? people.teams.map((t) => t.name).join(', ') : 'None read'}
+          Teams: {people.teams.length ? people.teams.map((t) => t.name).join(', ') : (graphContext.sources.teams && graphContext.sources.teams.status === 'unreadable' ? 'could not be read' : 'none')}
         </p>
         {people.commenters90d.length > 0 && (
           <p>
@@ -327,7 +335,17 @@ export default function App() {
       </section>
 
       <footer className="seed">
-        <button type="button" onClick={seed}>Seed demo data (BIZOPS)</button>
+        {!seedConfirm ? (
+          <button type="button" disabled={seeding} onClick={() => setSeedConfirm(true)}>
+            Seed demo data (BIZOPS)
+          </button>
+        ) : (
+          <span>
+            Create 19 demo issues in project BIZOPS?{' '}
+            <button type="button" disabled={seeding} onClick={seed}>Confirm seed</button>{' '}
+            <button type="button" onClick={() => setSeedConfirm(false)}>Cancel</button>
+          </span>
+        )}
         {seedState && <p>{seedState}</p>}
       </footer>
     </div>

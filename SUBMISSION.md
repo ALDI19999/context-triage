@@ -29,8 +29,13 @@
       "Requires Atlassian Cloud site with Rovo enabled" (D26)
 - [ ] FSRT scan + `npm audit` clean, recorded in README (D32)
 
-## Open blockers (need Boy — see PLAN.md status appendix)
+## Open blockers (status 10 Dec 2026)
 
-- Atlassian account + developer site with Standard/Premium trial (Rovo)
-- Atlassian API scoped token for Forge + `forge login`
-- Org admin on the test site (graph scopes consent)
+- [x] Atlassian developer site exists (context-triage.atlassian.net);
+      Forge secrets live in GitHub Secrets (never in chat)
+- [x] Development deploy green via GitHub Actions (run #9, 2ba38a9)
+- [ ] **Install to Jira site verified** (workflow now installs +
+      `forge install list`; panel screenshot/numbers recorded)
+- [ ] Rovo trial (Standard/Premium, no card) to verify agent + MCP live
+- [ ] Production deploy + Distribution → **Sharing** installation link
+- [ ] Video, FSRT/npm audit, Devpost submit (target 21 Dec)

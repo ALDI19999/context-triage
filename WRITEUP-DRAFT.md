@@ -1,8 +1,7 @@
 # Context Triage — Devpost write-up (DRAFT, pre-build)
 
-> Draft written before build day 0 so the story is designed, not
-> improvised. Numbers in [brackets] are filled from the final build;
-> `npm run check:claims` in the repo re-verifies the test count.
+> Numbers verified 10 Dec 2026; `npm run check:claims` in the repo
+> re-verifies the test count against the suite.
 > Target length: 900–1,200 words (2025 winners' median was 741; the
 > Business Teams winner ran about 1,100).
 
@@ -53,9 +52,9 @@ documented in the repo's `skill.md`. One engine, three surfaces, zero
 disagreement between them.
 
 Judges never face an empty app: a one-click seeder in the panel
-rebuilds the complete demo scenario — ten cross-functional issues, a
-hero issue scoring High, an overloaded owner, two delegation
-candidates — in about a minute. `JUDGES.md` in the repo lists the
+rebuilds the complete demo scenario — ten cross-functional issues plus nine
+owner-workload issues, a hero issue scoring High, and an overloaded
+owner whose Bottleneck Flag really fires — in about a minute. `JUDGES.md` in the repo lists the
 exact numbers you should see.
 
 ## How we built it
@@ -64,7 +63,7 @@ Forge throughout: a Custom UI (React) issue panel, a resolver and five
 read-only actions shared verbatim between the Rovo agent and the
 `rovo:mcp` module, and curated Teamwork Graph queries for goals, teams,
 comments and workloads. The scoring engine is a pure function with
-[**34**] automated tests that run offline; a `check:claims` script
+39 automated tests that run offline; a `check:claims` script
 fails the build if any number in the README drifts from the code.
 
 Two engineering choices are deliberate. First, **honesty as a data

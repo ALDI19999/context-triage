@@ -59,17 +59,22 @@ resolver.define('applyTriageAction', async (req) => {
   }
 
   if (action === 'setPriority') {
-    if (!priorityName) throw new Error('priorityName is required for setPriority');
+    if (!['Lowest', 'Low', 'Medium', 'High', 'Highest'].includes(priorityName)) {
+      throw new Error('priorityName must be one of Lowest, Low, Medium, High, Highest');
+    }
     await jira.setPriority(issueKey, priorityName);
     return { applied: true, action, issueKey, priorityName };
   }
   if (action === 'addLabel') {
     const value = label || 'triage-reviewed';
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/.test(value)) {
+      throw new Error('label must be 1-50 chars of letters, digits, dash or underscore (no spaces)');
+    }
     await jira.addLabel(issueKey, value);
     return { applied: true, action, issueKey, label: value };
   }
   if (action === 'reassign') {
-    if (!assigneeAccountId) throw new Error('assigneeAccountId is required for reassign');
+    if (!assigneeAccountId || typeof assigneeAccountId !== 'string' || assigneeAccountId.length > 128) throw new Error('a valid assigneeAccountId is required for reassign');
     await jira.reassign(issueKey, assigneeAccountId);
     return { applied: true, action, issueKey, assigneeAccountId };
   }
@@ -120,34 +125,53 @@ exports.whatIsPersonWorkingOn = async (payload) => {
     if (!users || users.length === 0) {
       return { notes: [`No Jira user matched "${person}" — check the name or email.`] };
     }
-    accountId = users[0].accountId;
-    displayName = users[0].displayName;
+    if (users.length > 1 && !users.some((u) => u.displayName && u.displayName.toLowerCase() === String(person).toLowerCase())) {
+      return { notes: [`"${person}" matches ${users.length} people: ${users.map((u) => u.displayName).join(', ')}. Ask which one.`] };
+    }
+    const exact = users.find((u) => u.displayName && u.displayName.toLowerCase() === String(person).toLowerCase()) || users[0];
+    accountId = exact.accountId;
+    displayName = exact.displayName;
   }
   if (!accountId) return { notes: ['Could not determine whose work to list.'] };
-  const { twgAll, Q, userAri } = require('./twg');
-  const work = await twgAll(
-    'atlassianUserAssignedJiraWorkItems',
-    Q.assignedWorkItems,
-    { userId: userAri(accountId) },
-    'contexttriage_assignedWorkItems',
-  );
-  const teamsData = await require('./twg').twg(
-    Q.userTeams,
-    { userId: userAri(accountId) },
-    'contexttriage_userTeams',
-  );
+  const { twgAll, Q, userAri, isDoneWorkItem } = require('./twg');
+  const notes = [];
+  let work = { items: [], coverage: null };
+  try {
+    work = await twgAll(
+      'atlassianUserAssignedJiraWorkItems',
+      Q.assignedWorkItems,
+      { userId: userAri(accountId) },
+      'contexttriage_assignedWorkItems',
+    );
+  } catch (err) {
+    notes.push(`Assigned work could not be read (${String((err && err.message) || err)}) — the list may be incomplete`);
+  }
+  let teams = [];
+  try {
+    const teamsData = await twgAll(
+      'atlassianUserInTeams',
+      Q.userTeams,
+      { userId: userAri(accountId) },
+      'contexttriage_userTeams',
+    );
+    teams = (teamsData.items || []).map((t) => t.displayName);
+  } catch (err) {
+    notes.push(`Teams could not be read (${String((err && err.message) || err)}) — the answer may be incomplete`);
+  }
+  const openItems = (work.items || []).filter((w) => !isDoneWorkItem(w));
+  if (work.coverage && work.coverage.truncated) notes.push('The work list was cut off — the count may be incomplete');
   return {
     person: displayName || 'the asking user',
-    openItems: (work.items || []).map((w) => ({
+    openItems: openItems.map((w) => ({
       key: w.key,
       summary: w.summary,
       status: (w.status && w.status.name) || '',
       webUrl: w.webUrl || null,
     })),
-    openCount: (work.items || []).length,
-    teams: ((teamsData && teamsData.atlassianUserInTeams) || []).map((t) => t.displayName),
+    openCount: openItems.length,
+    teams,
     coverage: work.coverage,
-    notes: work.coverage && work.coverage.truncated ? ['The work list was cut off — the count may be incomplete'] : [],
+    notes,
   };
 };
 

@@ -16,10 +16,10 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **34 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **39 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
-| Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo + MCP), with workload-aware delegation and human-confirmed writes. The closest public rival lists the panel, the write action, and workload ranking as its own "What's next" — this app ships all three. |
+| Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo + MCP), with workload-aware delegation and human-confirmed writes. Panel, confirmed write action, and workload-aware delegation ship together in one workflow, not as a roadmap. |
 | Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed delegation. |
 | Bonus: Atlassian MCP | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`, reachable at `https://mcp.atlassian.com/forge/<appId>` after a site admin enables them (steps below). |
 | Bonus: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
@@ -63,9 +63,10 @@ execution risk, not a reason to call urgent work unimportant.
 ## Demo data — recreate it in about a minute
 
 The panel contains a **Seed demo data (BIZOPS)** button that creates the
-complete scenario from the demo video — 10 cross-functional issues, a hero
-issue scoring High, an owner with 12 open items, and two delegation
-candidates — in roughly 60–90 seconds, idempotently. `JUDGES.md` walks
+complete scenario from the demo video — 10 cross-functional issues plus 9
+owner-workload issues (19 total), a hero issue scoring 70/100 High out of
+the box (90 once linked to its goal), and an owner carrying 12 seeded open
+items so the Bottleneck Flag fires — idempotently. `JUDGES.md` walks
 through it with the exact numbers you should see.
 
 ## Testing instructions for judges
@@ -101,16 +102,16 @@ surfaces. The Jira panel works on any site, with or without Rovo.
 ## Development
 
 ```bash
-npm test            # 34 offline tests: scoring engine + BIZOPS smoke tests
+npm test            # 39 offline tests: scoring engine + BIZOPS smoke tests
 npm run check:claims  # re-verify README numbers against the code
 ```
 
-Status: pre-build skeleton (December 2026). The manifest is complete
-except `app.id`, which `forge create` writes on build day 0, and the
-`app.rovo` metadata block, whose exact schema is re-verified against the
-manifest reference before the first deploy (it becomes mandatory for
-`rovo:mcp` apps on 5 Jan 2027). Security checks planned before
-submission: Atlassian's FSRT static analyser and `npm audit` clean,
+Status (10 Dec 2026): manifest complete including the registered
+`app.id` and the `app.rovo` metadata block; development deploy via GitHub
+Actions has succeeded. Installation on a Jira site and the production
+judge installation link are **not yet verified** — this README does not
+claim the app is live until that install is proven. Security checks
+before submission: Atlassian's FSRT static analyser and `npm audit`,
 with results recorded here.
 
 ## License

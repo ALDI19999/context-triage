@@ -18,32 +18,35 @@ in the panel.
 
 1. Create (or open) a Jira project with key **BIZOPS**.
 2. Open any issue in it and open the **Context Triage** panel.
-3. Click **Seed demo data (BIZOPS)**. Ten issues appear, labelled
-   `bizops-seed`. Clicking again is safe — the seeder refuses to
-   duplicate.
+3. Click **Seed demo data (BIZOPS)** and confirm. Nineteen issues appear
+   (10 scenario + 9 owner-workload), labelled `bizops-seed`. Clicking
+   again is safe — the seeder refuses to duplicate.
 4. One manual click the seeder cannot do for you (Atlassian Goals live
    outside Jira): open the **Q4 Revenue Launch** goal in Atlas and link
-   issue **BIZOPS-1** to it. Until you do, the hero issue scores 90
-   instead of 100 — still High.
+   the hero issue to it. Until you do, the hero scores 70 — still High.
+   With the goal linked it scores 90; a second person commenting within
+   7 days brings it to 100.
 5. On a fresh site the demo people (Maya Chen, etc.) do not exist, so
-   issues are created unassigned and the seeder lists what to assign.
-   Assign BIZOPS-1, BIZOPS-4 and BIZOPS-9 to the same person to reproduce
-   the bottleneck, or skip — the score does not depend on it.
+   the hero + workload issues are assigned to **you** (the seeding user)
+   and the Bottleneck Flag reproduces with 12 seeded open items. Other
+   demo issues stay unassigned; the score does not depend on them.
 
 ## Step 3 — The hero issue (≈2 minutes)
 
-Open **BIZOPS-1** — *"Approve enterprise contract redlines for the Q4
+Open the hero issue (the first seeded issue, *Approve enterprise contract redlines…*) — *"Approve enterprise contract redlines for the Q4
 launch"* — and read the panel top to bottom. You should see:
 
-- **Urgency & Business Impact: 90–100/100 (High)** — reasons include
-  "Overdue by 2 days", "Blocks 2 issues", and (after Step 2.4) "Linked
-  to goal Q4 Revenue Launch".
+- **Urgency & Business Impact: 70/100 (High)** out of the box — reasons
+  include "Overdue by 2 days" and "Blocks 2 issues"; 90 after Step 2.4
+  adds "Linked to goal Q4 Revenue Launch".
 - **Business goals impacted** naming the Q4 Revenue Launch goal,
   labelled *via Teamwork Graph*.
 - **Blocks**: BIZOPS-2 and BIZOPS-3.
-- If the owner carries the seeded workload: a **Bottleneck** notice
-  (12 open items, threshold 10) with delegation candidates **Tom Alvarez
-  (1 open)** and **Priya Nair (2 open)**, lightest first.
+- A **Bottleneck** notice: the owner carries 12 seeded open items
+  (threshold 10). Delegation candidates appear when the owner belongs
+  to an Atlassian team whose members' loads can be read; on a
+  single-user site the flag shows without candidates, and says so by
+  omission rather than inventing people.
 
 ## Step 4 — Confirmed write actions (≈1 minute)
 
