@@ -34,12 +34,47 @@ function dueDateFromOffset(offsetDays) {
   return d.toISOString().slice(0, 10);
 }
 
-async function findSeededIssues(projectKey) {
-  const found = await jira.searchJql(
+async function findSeededIssueObjects(projectKey) {
+  return jira.searchJql(
     `project = ${projectKey} AND labels = ${SEED_LABEL} ORDER BY created ASC`,
     50,
   );
+}
+
+async function findSeededIssues(projectKey) {
+  const found = await findSeededIssueObjects(projectKey);
   return found.map((i) => i.key);
+}
+
+/** Outward Blocks links on the hero = issues the hero blocks (+15 each). */
+function heroBlockedKeys(issue) {
+  const links = (issue && issue.fields && issue.fields.issuelinks) || [];
+  return links
+    .filter((l) => l.type && l.type.name === 'Blocks' && l.outwardIssue)
+    .map((l) => l.outwardIssue.key);
+}
+
+function missingHeroLinks(issue, blockedKeys) {
+  const present = new Set(heroBlockedKeys(issue));
+  return blockedKeys.filter((key) => key && !present.has(key));
+}
+
+/**
+ * Create any missing hero->blocked links, then re-read the hero and prove
+ * both outward Blocks links exist. Live 10 Dec 2026 the hero showed
+ * 40/100 (overdue only) while docs claimed 70 (overdue + blocks 2):
+ * link creation had never been verified, and an already-seeded site
+ * could never be repaired because seeding refused to run again.
+ */
+async function ensureHeroLinks(heroKey, blockedKeys) {
+  const wanted = blockedKeys.filter(Boolean);
+  let issue = await jira.getIssue(heroKey);
+  for (const blockedKey of missingHeroLinks(issue, wanted)) {
+    await jira.createIssueLink('Blocks', blockedKey, heroKey);
+  }
+  issue = await jira.getIssue(heroKey);
+  const present = heroBlockedKeys(issue);
+  return { present, missing: missingHeroLinks(issue, wanted) };
 }
 
 async function resolveUser(name) {
@@ -140,14 +175,43 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
         'you can browse and seed again — the demo data will land there instead.',
     );
   }
-  const existing = await findSeededIssues(projectKey);
+  const existingObjects = await findSeededIssueObjects(projectKey);
+  const existing = existingObjects.map((i) => i.key);
   if (existing.length > 0) {
+    // Repair path: an earlier seed may have created issues without the
+    // hero Blocks links (hero then scores 40, not the claimed 70).
+    // Re-running Seed now verifies/repairs those links idempotently.
+    const keyBySummary = new Map(
+      existingObjects.map((i) => [i.fields && i.fields.summary, i.key]),
+    );
+    const heroSpec = ISSUES.find((spec) => spec.hero);
+    const heroKey = heroSpec && keyBySummary.get(heroSpec.summary);
+    const blockedKeys = ISSUES.filter((spec) => spec.blockedByHero)
+      .map((spec) => keyBySummary.get(spec.summary))
+      .filter(Boolean);
+    const checklist = [];
+    let linkCheck = null;
+    if (heroKey && blockedKeys.length > 0) {
+      try {
+        linkCheck = await ensureHeroLinks(heroKey, blockedKeys);
+        checklist.push(
+          linkCheck.missing.length === 0
+            ? `Hero links verified: ${heroKey} blocks ${linkCheck.present.join(', ')} — expect 70/100 High (overdue 40 + blocks 30)`
+            : `Hero link repair incomplete: ${heroKey} still missing Blocks link(s) to ${linkCheck.missing.join(', ')} — hero will score below 70 until fixed`,
+        );
+      } catch (err) {
+        checklist.push(`Hero link repair failed: ${String((err && err.message) || err)}`);
+      }
+    }
     return {
       seeded: false,
       reason: 'already-seeded',
       projectKey,
       requestedProjectKey,
       existingKeys: existing,
+      heroKey: heroKey || null,
+      linkCheck,
+      checklist,
     };
   }
 
@@ -214,15 +278,20 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
   }
 
   const heroKey = createdKeys['BIZOPS-1'];
+  let heroLinkCheck = null;
   if (heroKey) {
-    for (const blocked of ['BIZOPS-2', 'BIZOPS-3']) {
-      if (createdKeys[blocked]) {
-        try {
-          await jira.createIssueLink('Blocks', createdKeys[blocked], heroKey);
-        } catch (err) {
-          failures.push(`link ${heroKey} blocks ${createdKeys[blocked]}: ${String((err && err.message) || err)}`);
-        }
+    try {
+      heroLinkCheck = await ensureHeroLinks(
+        heroKey,
+        ['BIZOPS-2', 'BIZOPS-3'].map((k) => createdKeys[k]).filter(Boolean),
+      );
+      if (heroLinkCheck.missing.length > 0) {
+        failures.push(
+          `hero Blocks links unverified: missing ${heroLinkCheck.missing.join(', ')} (hero will score 40, not 70)`,
+        );
       }
+    } catch (err) {
+      failures.push(`link ${heroKey} blocks BIZOPS-2/BIZOPS-3: ${String((err && err.message) || err)}`);
     }
     try {
       await jira.addComment(
@@ -233,7 +302,9 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
       failures.push(`hero comment: ${String((err && err.message) || err)}`);
     }
     checklist.push(
-      `Open ${heroKey}: expect 70/100 High (overdue + blocks 2) and a Bottleneck flag (owner carries 12 seeded open items)`,
+      heroLinkCheck && heroLinkCheck.missing.length === 0
+        ? `Open ${heroKey}: hero Blocks links verified (${heroLinkCheck.present.join(', ')}) — expect 70/100 High (overdue + blocks 2) and a Bottleneck flag (owner carries 12 seeded open items)`
+        : `Open ${heroKey}: WARNING hero Blocks links not verified — score may be 40/100 Medium (overdue only), not 70; re-run Seed to repair`,
       `Link ${heroKey} to the "Q4 Revenue Launch" goal in Atlas (Goals -> link work) to reach 90; a second commenter within 7 days reaches 100`,
     );
   }
@@ -268,4 +339,4 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
   };
 }
 
-module.exports = { seedBizops, chooseSeedProject, WORKLOAD_FILLER_COUNT };
+module.exports = { seedBizops, chooseSeedProject, heroBlockedKeys, missingHeroLinks, WORKLOAD_FILLER_COUNT };

@@ -39,3 +39,16 @@ test('chooseSeedProject prefers visible BIZOPS, else visible fallback, else null
   assert.equal(chooseSeedProject('BIZOPS', false, null, false), null);
   assert.equal(chooseSeedProject('BIZOPS', false, 'BIZOPS', false), null);
 });
+
+test('hero Blocks links: outward links counted, missing detected (40 vs 70 gap)', () => {
+  const { heroBlockedKeys, missingHeroLinks } = require('../src/seed');
+  const noLinks = { fields: { issuelinks: [] } };
+  assert.deepEqual(heroBlockedKeys(noLinks), []);
+  assert.deepEqual(missingHeroLinks(noLinks, ['KAN-5', 'KAN-6']), ['KAN-5', 'KAN-6']);
+  const oneLink = { fields: { issuelinks: [
+    { type: { name: 'Blocks' }, outwardIssue: { key: 'KAN-5' } },
+    { type: { name: 'Blocks' }, inwardIssue: { key: 'KAN-9' } },
+  ] } };
+  assert.deepEqual(heroBlockedKeys(oneLink), ['KAN-5']);
+  assert.deepEqual(missingHeroLinks(oneLink, ['KAN-5', 'KAN-6']), ['KAN-6']);
+});
