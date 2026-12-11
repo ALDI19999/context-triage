@@ -116,7 +116,9 @@ delegation candidates — with no context pasted in. Not yet verified,
 and therefore not claimed as live: a third-party MCP call (the
 `rovo:mcp` module declares the same five read-only tools), the
 production judge installation link, and the FSRT scan. `npm audit`
-runs in CI on every push.
+runs in CI on every push: panel **0 vulnerabilities** after the 12 Dec
+fix; root keeps 7 moderate advisories, all transitive inside the
+Atlassian Forge SDK (`@forge/manifest` and friends), none in app code.
 
 ## License
 
