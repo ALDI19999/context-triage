@@ -18,7 +18,13 @@ its own and sends no data to any external service.
   user's Jira permissions first. The Rovo agent and the MCP tools are
   read-only.
 - **Demo data:** the optional BIZOPS seeder creates clearly labelled
-  sample issues (`bizops-seed`) in a project you choose. It never
-  touches existing issues.
+  sample issues (`bizops-seed`) in a project you choose. Re-running it
+  only repairs the Blocks links between those seeded issues; it never
+  modifies your real work.
+- **Personal data:** the app stores no personal data. Names and
+  workloads shown in the panel are read live from Jira/Teamwork Graph
+  under the viewer's own permissions and discarded when the panel
+  closes.
 
-Questions: open an issue in this repository.
+Questions: see [SUPPORT.md](SUPPORT.md) or open an issue in this
+repository.
