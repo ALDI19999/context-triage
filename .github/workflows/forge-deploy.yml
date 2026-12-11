@@ -73,6 +73,8 @@ jobs:
           forge deploy list --environment production || true
   audit:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -95,3 +97,28 @@ jobs:
             ' /tmp/audit-$name.json $name
             (cd "$dir" && npm audit) || true
           done
+      - name: npm audit fix, verify, commit lockfiles
+        if: contains(github.event.head_commit.message, '[audit-fix]')
+        run: |
+          npm audit fix || true
+          (cd static/context-panel && npm audit fix) || true
+          npm test
+          npm run check:claims
+          cd static/context-panel && npm run build && test -f build/index.html && cd ../..
+          for pair in "root:." "panel:static/context-panel"; do
+            name="${pair%%:*}"; dir="${pair#*:}"
+            (cd "$dir" && npm audit --json > /tmp/after-$name.json) || true
+            node -e '
+              const fs=require("fs"); let j={};
+              try{j=JSON.parse(fs.readFileSync(process.argv[1],"utf8"))}catch(e){}
+              const v=(j.metadata&&j.metadata.vulnerabilities)||{};
+              console.log(`::notice title=npm-audit-${process.argv[2]}-after::total=${v.total??"?"} critical=${v.critical??"?"} high=${v.high??"?"} moderate=${v.moderate??"?"} low=${v.low??"?"}`);
+            ' /tmp/after-$name.json $name
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json package.json static/context-panel/package-lock.json static/context-panel/package.json
+          git diff --cached --quiet && echo "no lockfile changes" || {
+            git commit -m "npm audit fix: transitive Forge SDK advisories (tests + panel build green in CI)"
+            git push
+          }
