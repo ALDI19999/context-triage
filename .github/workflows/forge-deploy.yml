@@ -57,3 +57,39 @@ jobs:
             || forge install --demo-site --upgrade --non-interactive --confirm-scopes --product Jira --environment development
           forge site provision --non-interactive || true
           forge install list --environment development || forge install list
+      - name: Forge deploy (production, judge installation link)
+        if: contains(github.event.head_commit.message, '[production]')
+        run: |
+          # Unlicensed app (no license in manifest), so the official
+          # sharing path applies: production deploy, then Developer
+          # Console -> Distribution -> Sharing for the installation
+          # link judges use. Deploy only here; no production install
+          # onto the development site, so the proven dev panel and the
+          # demo-site Rovo agent stay untouched.
+          forge deploy --environment production --non-interactive --verbose 2>&1 | tee /tmp/prod-deploy.log
+          grep -i -E 'deployed|version' /tmp/prod-deploy.log | tail -3 | while IFS= read -r line; do
+            echo "::notice title=forge-production::$line"
+          done
+          forge deploy list --environment production || true
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "24"}
+      - name: npm audit (root + panel, counts as annotations)
+        run: |
+          for pair in "root:." "panel:static/context-panel"; do
+            name="${pair%%:*}"; dir="${pair#*:}"
+            (cd "$dir" && npm audit --json > /tmp/audit-$name.json) || true
+            node -e '
+              const fs=require("fs");
+              let j={}; try{j=JSON.parse(fs.readFileSync(process.argv[1],"utf8"))}catch(e){}
+              const v=(j.metadata&&j.metadata.vulnerabilities)||{};
+              const deps=(j.metadata&&j.metadata.dependencies&&j.metadata.dependencies.total);
+              console.log(`::notice title=npm-audit-${process.argv[2]}::total=${v.total??"?"} critical=${v.critical??"?"} high=${v.high??"?"} moderate=${v.moderate??"?"} low=${v.low??"?"} deps=${deps??"?"}`);
+              const names=Object.keys(j.vulnerabilities||{});
+              if(names.length) console.log(`::notice title=npm-audit-${process.argv[2]}-packages::${names.join(", ").slice(0,400)}`);
+            ' /tmp/audit-$name.json $name
+            (cd "$dir" && npm audit) || true
+          done

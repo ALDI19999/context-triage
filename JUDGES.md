@@ -41,9 +41,11 @@ launch"* — and read the panel top to bottom. You should see:
 - **Urgency & Business Impact: 70/100 (High)** out of the box — reasons
   include "Overdue by 2 days" and "Blocks 2 issues"; 90 after Step 2.4
   adds "Linked to goal Q4 Revenue Launch".
-- **Business goals impacted** naming the Q4 Revenue Launch goal,
-  labelled *via Teamwork Graph*.
-- **Blocks**: BIZOPS-2 and BIZOPS-3.
+- **Business goals impacted** — honestly empty until you link a goal
+  in Step 2.4; the panel says "No linked business goals" rather than
+  inventing one.
+- **Blocks**: the next two seeded issues (the seed checklist prints
+  their exact keys — keys depend on your project).
 - A **Bottleneck** notice: the owner carries 12 seeded open items
   (threshold 10). Delegation candidates appear when the owner belongs
   to an Atlassian team whose members' loads can be read; on a
@@ -62,9 +64,11 @@ of failing silently.
 
 Open Rovo Chat → Browse agents → **Context Triage**. Try:
 
-- "How urgent is BIZOPS-1 and why?"
-- "Which teams and stakeholders are involved in BIZOPS-1?"
-- "Is the owner of BIZOPS-1 overloaded, and who on their team can take it?"
+Use the hero key the seed checklist printed:
+
+- "How urgent is <hero key> and why? Who is involved, and is the owner overloaded?"
+- "Which teams and stakeholders are involved in <hero key>?"
+- "Who on the owner's team can take <hero key>?"
 
 Answers cite the same score and reasons as the panel — one engine,
 three surfaces.

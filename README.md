@@ -38,8 +38,8 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
    only then does the app write to Jira — after re-checking that person's
    Jira permissions.
 5. The same answers are available in **Rovo Chat** ("How urgent is this
-   request and why?") and to **any MCP-capable agent** via the app's MCP
-   server + `skill.md`.
+   request and why?") and the same five read-only tools are declared as an MCP
+   server (`rovo:mcp` + `skill.md`) for other agents.
 
 ## The scoring model — published on purpose
 
@@ -102,17 +102,21 @@ surfaces. The Jira panel works on any site, with or without Rovo.
 ## Development
 
 ```bash
-npm test            # 46 offline tests: scoring engine + BIZOPS smoke tests
+npm test            # 49 offline tests: scoring engine + BIZOPS smoke tests
 npm run check:claims  # re-verify README numbers against the code
 ```
 
-Status (10 Dec 2026): manifest complete including the registered
-`app.id` and the `app.rovo` metadata block; development deploy via GitHub
-Actions has succeeded. Installation on a Jira site and the production
-judge installation link are **not yet verified** — this README does not
-claim the app is live until that install is proven. Security checks
-before submission: Atlassian's FSRT static analyser and `npm audit`,
-with results recorded here.
+Status (12 Dec 2026, verified on screen): the panel is live on a Jira
+site — seeded hero **70/100 High** ("Overdue", "Blocks 2 issues",
+Bottleneck 12 open items vs threshold 10), and a confirmed Apply
+priority write changed the issue Medium → High in Jira. On Atlassian's
+official Forge demo site the **Context Triage Rovo agent** answered the
+same hero from real data — score 70, same reasons, same bottleneck and
+delegation candidates — with no context pasted in. Not yet verified,
+and therefore not claimed as live: a third-party MCP call (the
+`rovo:mcp` module declares the same five read-only tools), the
+production judge installation link, and the FSRT scan. `npm audit`
+runs in CI on every push.
 
 ## License
 

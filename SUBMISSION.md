@@ -10,11 +10,11 @@
 
 ## Freeze requirements (BEDAH-LIVE.md D14 — freeze fails if any is missing)
 
-- [ ] Jira issue panel live end-to-end (hero card, graph context, scope ledger)
-- [ ] Confirmed write actions working: Apply priority, Reassign, Add label
-- [ ] Workload-aware ranking + delegation candidates working
-- [ ] Rovo agent answering with the same bundle as the panel (5 actions)
-- [ ] MCP server (`rovo:mcp`) exposing the same 5 tools + `skill.md`
+- [x] Jira issue panel live (12 Dec: hero 70/100 High KAN-4 + MSD-19)
+- [x] Apply priority confirmed write (12 Dec Medium→High); [ ] Reassign, Add label
+- [x] Bottleneck 12/10 + delegation candidates on screen (12 Dec MSD-19)
+- [x] Rovo agent same score 70 from real data (12 Dec Forge demo site)
+- [ ] MCP live call proven (`rovo:mcp` 5 tools declared + `skill.md`)
 - [ ] BIZOPS seeder + `JUDGES.md` verified on a clean site by an external
       tester (install-swap, by 16 Dec — D19)
 
@@ -34,8 +34,8 @@
 - [x] Atlassian developer site exists (context-triage.atlassian.net);
       Forge secrets live in GitHub Secrets (never in chat)
 - [x] Development deploy green via GitHub Actions (run #9, 2ba38a9)
-- [ ] **Install to Jira site verified** (workflow now installs +
-      `forge install list`; panel screenshot/numbers recorded)
-- [ ] Rovo trial (Standard/Premium, no card) to verify agent + MCP live
+- [x] Install + panel numbers verified on screen 12 Dec (BUKTI-LIVE)
+- [x] Rovo agent verified on Forge demo site; trial site stayed 0 agents
+      (trial cancels 24 Dec); [ ] MCP live call
 - [ ] Production deploy + Distribution → **Sharing** installation link
 - [ ] Video, FSRT/npm audit, Devpost submit (target 21 Dec)

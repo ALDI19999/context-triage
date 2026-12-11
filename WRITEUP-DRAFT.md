@@ -1,6 +1,8 @@
-# Context Triage — Devpost write-up (DRAFT, pre-build)
+# Context Triage — Devpost write-up (final pending MCP + install link)
 
-> Numbers verified 10 Dec 2026; `npm run check:claims` in the repo
+> Panel 70/100, confirmed write and Rovo agent verified on screen
+> 12 Dec 2026 (BUKTI-LIVE-12DES.md); MCP live call still pending —
+> upgrade the MCP sentence only after that proof. Numbers checked; `npm run check:claims` in the repo
 > re-verifies the test count against the suite.
 > Target length: 900–1,200 words (2025 winners' median was 741; the
 > Business Teams winner ran about 1,100).
@@ -45,11 +47,14 @@ every issue, live:
    confirms, and only then does the app write — after re-checking that
    person's Jira permissions. Propose-then-confirm, always.
 
-The same engine answers in **Rovo Chat** ("How urgent is this request
-and why?") and is exposed as an **MCP server** (`rovo:mcp`), so other
-agents can consume the same deterministic triage through the tools
-documented in the repo's `skill.md`. One engine, three surfaces, zero
-disagreement between them.
+The same engine answers in **Rovo Chat**: asked only "How urgent is
+MSD-19 and why? Who is involved, and is the owner overloaded?", the
+Context Triage agent returned score 70, the same reasons, the same
+12-vs-10 bottleneck and the same delegation candidates as the panel —
+from live data, nothing pasted in. The same five read-only tools are
+also declared as an **MCP server** (`rovo:mcp`, documented in
+`skill.md`) so other agents consume identical triage. One engine,
+three surfaces, zero disagreement between them.
 
 Judges never face an empty app: a one-click seeder in the panel
 rebuilds the complete demo scenario — ten cross-functional issues plus nine
@@ -119,6 +124,6 @@ surface that turns the week's bottlenecks into a pre-meeting brief.
 Installation link and full timed walkthrough: see `JUDGES.md` in the
 repository. Requires an Atlassian Cloud site with Rovo enabled for the
 agent and MCP surfaces; the panel works without Rovo. Three questions
-to try in Rovo Chat: "How urgent is BIZOPS-1 and why?", "Which teams
-and stakeholders are involved in BIZOPS-1?", "Is the owner of
-BIZOPS-1 overloaded, and who on their team can take it?"
+to try in Rovo Chat: "How urgent is <hero key> and why?", "Who is
+involved in <hero key>?", "Is the owner of <hero key> overloaded, and
+who can take it?" — the seeder prints the hero key for your site.
