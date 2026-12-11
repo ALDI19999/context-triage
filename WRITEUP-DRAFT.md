@@ -63,7 +63,7 @@ Forge throughout: a Custom UI (React) issue panel, a resolver and five
 read-only actions shared verbatim between the Rovo agent and the
 `rovo:mcp` module, and curated Teamwork Graph queries for goals, teams,
 comments and workloads. The scoring engine is a pure function with
-39 automated tests that run offline; a `check:claims` script
+49 automated tests that run offline; a `check:claims` script
 fails the build if any number in the README drifts from the code.
 
 Two engineering choices are deliberate. First, **honesty as a data

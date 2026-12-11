@@ -66,15 +66,57 @@ function missingHeroLinks(issue, blockedKeys) {
  * link creation had never been verified, and an already-seeded site
  * could never be repaired because seeding refused to run again.
  */
-async function ensureHeroLinks(heroKey, blockedKeys) {
+/** Blocks links pointing the wrong way on the hero (hero shown as blocked
+ *  BY a wanted issue). Per Atlassian's issue-linking model, a GET on an
+ *  issue that is blocked lists the blocker as inwardIssue, while issues
+ *  it blocks appear as outwardIssue — so an inwardIssue in the wanted set
+ *  is a reversed link that scores 0 and blocks re-creation as a duplicate. */
+function reversedHeroLinks(issue, blockedKeys) {
+  const wanted = new Set(blockedKeys.filter(Boolean));
+  const links = (issue && issue.fields && issue.fields.issuelinks) || [];
+  return links.filter(
+    (l) => l.type && l.type.name === 'Blocks' && l.inwardIssue && wanted.has(l.inwardIssue.key),
+  );
+}
+
+async function ensureHeroLinks(heroKey, blockedKeys, api = jira) {
   const wanted = blockedKeys.filter(Boolean);
-  let issue = await jira.getIssue(heroKey);
-  for (const blockedKey of missingHeroLinks(issue, wanted)) {
-    await jira.createIssueLink('Blocks', blockedKey, heroKey);
+  const errors = [];
+  let flipped = false;
+  async function dropReversed(issue, keys) {
+    for (const link of reversedHeroLinks(issue, keys)) {
+      if (!link.id || typeof api.deleteIssueLink !== 'function') continue;
+      try { await api.deleteIssueLink(link.id); }
+      catch (err) { errors.push(`delete reversed link ${link.id}: ${String((err && err.message) || err)}`); }
+    }
   }
-  issue = await jira.getIssue(heroKey);
-  const present = heroBlockedKeys(issue);
-  return { present, missing: missingHeroLinks(issue, wanted) };
+  async function attempt(keys, inwardIsBlocked) {
+    for (const blockedKey of keys) {
+      try {
+        if (inwardIsBlocked) await api.createIssueLink('Blocks', blockedKey, heroKey);
+        else await api.createIssueLink('Blocks', heroKey, blockedKey);
+      } catch (err) {
+        // One duplicate/rejected link must not abort repair of the other.
+        errors.push(`link ${heroKey}->${blockedKey}: ${String((err && err.message) || err)}`);
+      }
+    }
+  }
+  let issue = await api.getIssue(heroKey);
+  await dropReversed(issue, wanted);
+  await attempt(missingHeroLinks(issue, wanted), true);
+  issue = await api.getIssue(heroKey);
+  let missing = missingHeroLinks(issue, wanted);
+  if (missing.length > 0) {
+    // POST direction is documented ambiguously across sources; trust only
+    // the re-read. If the first direction did not land as outwardIssue on
+    // the hero, remove any reversed links and create the opposite way.
+    flipped = true;
+    await dropReversed(issue, missing);
+    await attempt(missing, false);
+    issue = await api.getIssue(heroKey);
+    missing = missingHeroLinks(issue, wanted);
+  }
+  return { present: heroBlockedKeys(issue), missing, errors, flipped };
 }
 
 async function resolveUser(name) {
@@ -339,4 +381,4 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
   };
 }
 
-module.exports = { seedBizops, chooseSeedProject, heroBlockedKeys, missingHeroLinks, WORKLOAD_FILLER_COUNT };
+module.exports = { seedBizops, chooseSeedProject, heroBlockedKeys, missingHeroLinks, reversedHeroLinks, ensureHeroLinks, WORKLOAD_FILLER_COUNT };

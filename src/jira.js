@@ -136,6 +136,13 @@ async function createIssueLink(typeName, inwardKey, outwardKey) {
   if (!res.ok) throw new Error(`Create issue link failed: HTTP ${res.status}`);
 }
 
+async function deleteIssueLink(linkId) {
+  const res = await (await asUser()).requestJira(route`/rest/api/3/issueLink/${linkId}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error(`Delete issue link failed: HTTP ${res.status}`);
+}
+
 async function addComment(issueKey, text) {
   const res = await (await asUser()).requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: 'POST',
@@ -171,6 +178,7 @@ module.exports = {
   getProject,
   createIssue,
   createIssueLink,
+  deleteIssueLink,
   addComment,
   ISSUE_FIELDS,
 };

@@ -52,3 +52,41 @@ test('hero Blocks links: outward links counted, missing detected (40 vs 70 gap)'
   assert.deepEqual(heroBlockedKeys(oneLink), ['KAN-5']);
   assert.deepEqual(missingHeroLinks(oneLink, ['KAN-5', 'KAN-6']), ['KAN-6']);
 });
+
+test('ensureHeroLinks self-corrects if POST direction lands reversed', async () => {
+  const { ensureHeroLinks } = require('../src/seed');
+  // Fake Jira where inward=blocked lands as inwardIssue on the hero
+  // (reversed, scores 0) and only the opposite POST lands outward.
+  let links = [{ id: 'old', type: { name: 'Blocks' }, inwardIssue: { key: 'KAN-5' } }];
+  let n = 0;
+  const api = {
+    getIssue: async () => ({ fields: { issuelinks: links } }),
+    deleteIssueLink: async (id) => { links = links.filter((l) => l.id !== id); },
+    createIssueLink: async (type, inward, outward) => {
+      n += 1;
+      if (outward === 'KAN-1') links.push({ id: String(n), type: { name: type }, inwardIssue: { key: inward } });
+      else links.push({ id: String(n), type: { name: type }, outwardIssue: { key: outward } });
+    },
+  };
+  const r = await ensureHeroLinks('KAN-1', ['KAN-5', 'KAN-6'], api);
+  assert.equal(r.flipped, true);
+  assert.deepEqual(r.missing, []);
+  assert.deepEqual(r.present.sort(), ['KAN-5', 'KAN-6']);
+});
+
+test('ensureHeroLinks keeps first direction when re-read proves it, one failure does not abort', async () => {
+  const { ensureHeroLinks } = require('../src/seed');
+  let links = [];
+  const api = {
+    getIssue: async () => ({ fields: { issuelinks: links } }),
+    deleteIssueLink: async () => {},
+    createIssueLink: async (type, inward, outward) => {
+      if (inward === 'KAN-6') throw new Error('HTTP 400 duplicate');
+      if (outward === 'KAN-1') links.push({ id: inward, type: { name: type }, outwardIssue: { key: inward } });
+      else links.push({ id: outward, type: { name: type }, outwardIssue: { key: outward } });
+    },
+  };
+  const r = await ensureHeroLinks('KAN-1', ['KAN-5', 'KAN-6'], api);
+  assert.deepEqual(r.missing, []);
+  assert.ok(r.errors.length >= 1);
+});

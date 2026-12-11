@@ -20,7 +20,9 @@ in the panel.
 2. Open any issue in it and open the **Context Triage** panel.
 3. Click **Seed demo data (BIZOPS)** and confirm. Nineteen issues appear
    (10 scenario + 9 owner-workload), labelled `bizops-seed`. Clicking
-   again is safe — the seeder refuses to duplicate.
+   again is safe — it never duplicates; instead it re-reads the hero,
+   removes any reversed Blocks links, repairs missing ones, and prints
+   whether the hero links are verified.
 4. One manual click the seeder cannot do for you (Atlassian Goals live
    outside Jira): open the **Q4 Revenue Launch** goal in Atlas and link
    the hero issue to it. Until you do, the hero scores 70 — still High.
