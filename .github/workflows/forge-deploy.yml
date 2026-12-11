@@ -28,7 +28,32 @@ jobs:
       - name: Forge deploy (development)
         run: forge deploy --environment development --non-interactive --verbose
       - name: Forge install to Jira site (proof of installation)
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
+          # ROVO-1239 / Atlassian support workaround: a Forge Rovo agent can
+          # stay missing when Rovo is activated after the app was first
+          # installed (or after an app upgrade); reinstalling restores it.
+          # One-time only, gated on the commit marker. This app uses no Forge
+          # storage, so Jira issue data is untouched by the reinstall.
+          if printf '%s' "$COMMIT_MSG" | grep -q '\[rovo-reinstall\]'; then
+            echo "Reinstalling development app so Rovo re-registers the agent"
+            forge uninstall --non-interactive --site context-triage.atlassian.net --product Jira --environment development \
+              || echo "uninstall reported nothing to remove; continuing to fresh install"
+          fi
           forge install --non-interactive --confirm-scopes --site context-triage.atlassian.net --product Jira --environment development \
             || forge install --upgrade --non-interactive --confirm-scopes --site context-triage.atlassian.net --product Jira --environment development
+          forge install list --environment development || forge install list
+      - name: Forge demo site with Enterprise Rovo (agent proof route)
+        if: contains(github.event.head_commit.message, '[rovo-reinstall]')
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          # Official Codegeist route: demo sites ship enterprise Jira,
+          # Confluence, JSM and Rovo for 90 days, one per developer. Pool
+          # capacity can fail, hence continue-on-error; the log is the proof.
+          timeout 600 forge site provision --non-interactive || true
+          forge install --demo-site --non-interactive --confirm-scopes --product Jira --environment development \
+            || forge install --demo-site --upgrade --non-interactive --confirm-scopes --product Jira --environment development
+          forge site provision --non-interactive || true
           forge install list --environment development || forge install list
