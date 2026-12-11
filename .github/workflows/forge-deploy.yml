@@ -90,6 +90,8 @@ jobs:
               console.log(`::notice title=npm-audit-${process.argv[2]}::total=${v.total??"?"} critical=${v.critical??"?"} high=${v.high??"?"} moderate=${v.moderate??"?"} low=${v.low??"?"} deps=${deps??"?"}`);
               const names=Object.keys(j.vulnerabilities||{});
               if(names.length) console.log(`::notice title=npm-audit-${process.argv[2]}-packages::${names.join(", ").slice(0,400)}`);
+              const fx=Object.entries(j.vulnerabilities||{}).map(([n,x])=>n+"="+(x.fixAvailable===true?"fix":x.fixAvailable?("major:"+x.fixAvailable.name+"@"+x.fixAvailable.version):"none"));
+              if(fx.length) console.log(`::notice title=npm-audit-${process.argv[2]}-fix::${fx.join(", ").slice(0,600)}`);
             ' /tmp/audit-$name.json $name
             (cd "$dir" && npm audit) || true
           done
