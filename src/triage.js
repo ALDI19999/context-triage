@@ -34,7 +34,20 @@ function dayNumber(isoDate) {
   if (typeof isoDate !== 'string') return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
   if (!m) return null;
-  return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const utc = Date.UTC(year, month - 1, day);
+  const roundTrip = new Date(utc);
+  // Date.UTC silently rolls invalid dates over (2026-02-31 -> 3 Mar,
+  // 2026-13-40 -> next year). An invalid due date is no due date, never
+  // a fabricated overdue signal.
+  if (
+    roundTrip.getUTCFullYear() !== year ||
+    roundTrip.getUTCMonth() !== month - 1 ||
+    roundTrip.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return Math.floor(utc / 86400000);
 }
 
 function levelFor(score, isDone) {
@@ -144,14 +157,17 @@ function scoreIssue(input) {
     assigneeOpenCount === null || assigneeOpenCount === undefined
       ? null
       : Math.max(0, Math.floor(Number(assigneeOpenCount) || 0));
+  // A done issue needs no delegation, however overloaded its owner is:
+  // flagging it would offer Reassign on finished work.
+  const bottleneckActive =
+    !isDone && openCount !== null && openCount > BOTTLENECK_THRESHOLD;
   const bottleneck = {
-    active: openCount !== null && openCount > BOTTLENECK_THRESHOLD,
+    active: bottleneckActive,
     assigneeOpenCount: openCount,
     threshold: BOTTLENECK_THRESHOLD,
-    recommendation:
-      openCount !== null && openCount > BOTTLENECK_THRESHOLD
-        ? 'Delegate to a lighter teammate instead of relying on the overloaded owner'
-        : null,
+    recommendation: bottleneckActive
+      ? 'Delegate to a lighter teammate instead of relying on the overloaded owner'
+      : null,
   };
 
   const warnings = [];

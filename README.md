@@ -17,7 +17,7 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **73 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **86 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
 | Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo verified; MCP declared, invocation unproven), with workload-aware delegation candidates and human-confirmed writes. Panel, confirmed priority/label writes, and delegation ranking ship together in one workflow; the Reassign write itself is implemented but not yet proven live (see Status). |
@@ -63,7 +63,7 @@ fails if this table and the code ever drift apart.
 | Overdue | +40 |
 | Due within 2 days | +30 |
 | Due within 5 days | +15 |
-| Blocks another issue | +15 each (max +30) |
+| Blocks another open issue | +15 each (max +30) |
 | Linked to a business goal | +20 |
 | Discussion this week (2+ people) | +10 |
 
@@ -113,7 +113,14 @@ surfaces. The Jira panel works on any site, with or without Rovo.
   nothing the caller could not already see in Jira. Zero external egress —
   everything runs on Atlassian.
 - The only write path is propose-then-confirm in the panel, guarded by a
-  live permission re-check. The Rovo agent and the MCP tools are read-only.
+  live permission re-check and re-validated against a fresh context
+  bundle immediately before writing — a stale panel cannot write on
+  aged-out evidence, and Reassign can only target a current delegation
+  candidate. The Rovo agent and the MCP tools are read-only.
+- An issue that cannot be read at all (wrong key, no Browse permission)
+  shows no score and offers no writes, rather than a fabricated 0/100.
+  Blocking finished work adds no points, and a done issue is never
+  flagged for delegation.
 
 ## Development
 
@@ -123,7 +130,7 @@ because the seeder tests load `@forge/api`:
 
 ```bash
 npm ci              # root dependencies (Forge SDK)
-npm test            # 73 offline tests: scoring engine + BIZOPS smoke + honesty regressions
+npm test            # 86 offline tests: scoring engine + BIZOPS smoke + honesty regressions
 npm run check:claims  # re-verify document numbers/boundaries against the code
 cd static/context-panel && npm ci && npm run build   # panel bundle
 ```

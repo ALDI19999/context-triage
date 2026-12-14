@@ -248,7 +248,7 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
         linkCheck = await ensureHeroLinks(heroKey, blockedKeys);
         checklist.push(
           linkCheck.missing.length === 0
-            ? `Hero links verified: ${heroKey} blocks ${linkCheck.present.join(', ')} — expect 70/100 High (overdue 40 + blocks 30)`
+            ? `Hero links verified: ${heroKey} blocks ${linkCheck.present.join(', ')} — expect 70/100 High (overdue 40 + blocks 30) while the hero is still overdue and those issues are still open`
             : `Hero link repair incomplete: ${heroKey} still missing Blocks link(s) to ${linkCheck.missing.join(', ')} — hero will score below 70 until fixed`,
         );
       } catch (err) {
@@ -355,7 +355,7 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
     }
     checklist.push(
       heroLinkCheck && heroLinkCheck.missing.length === 0
-        ? `Open ${heroKey}: hero Blocks links verified (${heroLinkCheck.present.join(', ')}) — expect 70/100 High (overdue + blocks 2) and a Bottleneck flag (owner carries 12 seeded open items)`
+        ? `Open ${heroKey}: hero Blocks links verified (${heroLinkCheck.present.join(', ')}) — expect 70/100 High (overdue + blocks 2 open issues) and a Bottleneck flag (owner carries 12 seeded open items)`
         : `Open ${heroKey}: WARNING hero Blocks links not verified — score may be 40/100 Medium (overdue only), not 70; re-run Seed to repair`,
       `Optional: create a "Q4 Revenue Launch" goal in Atlas if it does not exist yet (the seeder cannot create Goals), link ${heroKey} to it (Goals -> link work) to reach 90; a second commenter within 7 days reaches 100`,
     );

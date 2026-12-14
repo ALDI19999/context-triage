@@ -50,11 +50,33 @@ function countRecentDistinctCommenters(comments, now, days = 7) {
   const people = new Set();
   for (const c of comments || []) {
     const t = Date.parse(c.createdAt || '');
-    if (!Number.isNaN(t) && t >= since && c.author && c.author.accountId) {
+    // Future-dated comments are not "this week" discussion.
+    if (!Number.isNaN(t) && t >= since && t <= now.getTime() && c.author && c.author.accountId) {
       people.add(c.author.accountId);
     }
   }
   return people.size;
+}
+
+/**
+ * Pick whose workloads to probe for delegation: real, named teammates
+ * other than the owner, de-duplicated, at most `max`. The owner is
+ * excluded BEFORE the cap, so the documented "at most six teammates
+ * probed" holds even when the owner is not in the member list at all
+ * (previously slice(0, 7) could probe seven teammates).
+ */
+function selectTeammatesToProbe(members, assigneeId, max = 6) {
+  const seen = new Set();
+  const out = [];
+  for (const m of members || []) {
+    if (!m || typeof m.accountId !== 'string' || !m.accountId) continue;
+    if (m.accountId === assigneeId || seen.has(m.accountId)) continue;
+    if (typeof m.name !== 'string' || m.name.trim() === '') continue;
+    seen.add(m.accountId);
+    out.push(m);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 function topCommenters(comments, limit = 5) {
@@ -77,14 +99,90 @@ function assembleContext(parts) {
   const issue = parts.issue || {};
   const fields = issue.fields || {};
 
+  if (parts.issueError) {
+    // The issue itself could not be read (typo key, no Browse permission,
+    // Jira error). Never fabricate a 0/100 Low score or write actions
+    // from empty fields: triage is null, every write is refused, and the
+    // note carries the reason. (Before 15 Dec this path scored 0 Low and
+    // offered Apply priority + Add label on a nonexistent issue.)
+    const sources = {
+      jira: { status: 'unreadable', reason: parts.issueError },
+      comments: { status: 'not-attempted', reason: 'issue could not be read' },
+      goals: { status: 'not-attempted', reason: 'issue could not be read' },
+      assignedWork: { status: 'not-attempted', reason: 'issue could not be read' },
+      teams: { status: 'not-attempted', reason: 'issue could not be read' },
+      teamMembers: { status: 'not-attempted', reason: 'issue could not be read' },
+    };
+    return {
+      issue: {
+        key: parts.issueKey || null,
+        summary: '',
+        status: '',
+        priority: '',
+        labels: [],
+        duedate: null,
+        webUrl: parts.webUrl || null,
+        assignee: null,
+        reporter: null,
+      },
+      issueError: parts.issueError,
+      triage: null,
+      actions: {
+        priority: {
+          current: null,
+          recommended: null,
+          shouldApply: false,
+          reason: 'Priority unchanged: this issue could not be read, so no priority change is offered.',
+        },
+        label: {
+          label: 'triage-reviewed',
+          present: false,
+          shouldApply: false,
+          reason: 'Label unchanged: this issue could not be read, so no label change is offered.',
+        },
+      },
+      delegation: [],
+      reassign: {
+        available: false,
+        candidates: [],
+        reason: 'Reassign unavailable: this issue could not be read.',
+      },
+      goals: [],
+      people: { teams: [], commenters90d: [], assigneeOpenCount: null },
+      related: { blocks: [], blockedBy: [], linked: [], assigneesOtherOpen: [] },
+      graphContext: {
+        sources,
+        scopeLedger: GRAPH_SCOPES.map(({ key, scope }) => ({
+          scope,
+          status: 'not-attempted',
+          readable: false,
+          key,
+        })),
+        coverage: {},
+      },
+      notes: [
+        `Issue ${parts.issueKey || ''} could not be read (${parts.issueError}) — check the issue key and your Browse permission; no score is shown rather than a fabricated one`.trim(),
+      ],
+      complete: false,
+    };
+  }
+
   const comments = (parts.comments && parts.comments.items) || [];
   const goals = (parts.goals && parts.goals.items) || [];
   const assignedWork = ((parts.assignedWork && parts.assignedWork.items) || []).filter((w) => !isDoneWorkItem(w));
   const teams = (parts.teams && parts.teams.items) || [];
 
   const links = fields.issuelinks || [];
-  const blocks = links.filter((l) => l.type && l.type.name === 'Blocks' && l.outwardIssue);
-  const blockedBy = links.filter((l) => l.type && l.type.name === 'Blocks' && l.inwardIssue);
+  const blocksAll = links.filter((l) => l.type && l.type.name === 'Blocks' && l.outwardIssue);
+  const blockedByAll = links.filter((l) => l.type && l.type.name === 'Blocks' && l.inwardIssue);
+  // Only OPEN linked issues create urgency: blocking finished work, or
+  // being blocked by it, is not a reason to escalate. A linked issue
+  // whose status is unknown still counts (unknown is not done). The
+  // related lists below still show every link, done ones included.
+  const linkIsOpen = (linked) =>
+    !isDoneWorkItem({ status: linked && linked.fields && linked.fields.status });
+  const blocks = blocksAll.filter((l) => linkIsOpen(l.outwardIssue));
+  const blockedBy = blockedByAll.filter((l) => linkIsOpen(l.inwardIssue));
 
   const assigneeOpenCount =
     parts.assignedWork && !parts.assignedWork.error ? assignedWork.length : null;
@@ -131,11 +229,21 @@ function assembleContext(parts) {
       .slice()
       .sort((a, b) => a.openCount - b.openCount)
       .slice(0, 2)
-      .map((m) => ({ name: m.name, accountId: m.accountId, openCount: m.openCount }));
+      .map((m) => ({
+        name: m.name,
+        accountId: m.accountId,
+        openCount: m.openCount,
+        // True when paging cut the candidate's work list off: the count
+        // is a floor ("100+"), never presented as exact.
+        openCountTruncated: Boolean(m.openCountTruncated),
+      }));
   }
   let reassignReason = null;
   if (delegation.length === 0) {
-    if (!assigneeId) {
+    if (triage.level === 'Done') {
+      reassignReason =
+        'Reassign unavailable: this issue is done, so there is nothing to delegate.';
+    } else if (!assigneeId) {
       reassignReason =
         'Reassign unavailable: this issue has no current owner, so there is no bottleneck to delegate from.';
     } else if (!triage.bottleneck.active) {
@@ -195,7 +303,9 @@ function assembleContext(parts) {
   }));
 
   const coverage = {};
-  for (const name of ['assignedWork', 'comments']) {
+  // Every graph source reports truncation, not just two of them: a cut-off
+  // goals/teams/team-members list must not read as a complete answer.
+  for (const name of ['assignedWork', 'comments', 'goals', 'teams', 'teamMembers']) {
     if (parts[name] && parts[name].coverage) coverage[name] = parts[name].coverage;
   }
 
@@ -223,6 +333,7 @@ function assembleContext(parts) {
         ? { name: fields.reporter.displayName, accountId: fields.reporter.accountId }
         : null,
     },
+    issueError: null,
     triage,
     actions,
     delegation,
@@ -234,12 +345,16 @@ function assembleContext(parts) {
       assigneeOpenCount,
     },
     related: {
-      blocks: blocks.map((l) => ({
+      blocks: blocksAll.map((l) => ({
         key: l.outwardIssue.key,
         summary: (l.outwardIssue.fields && l.outwardIssue.fields.summary) || '',
         status: (l.outwardIssue.fields && l.outwardIssue.fields.status && l.outwardIssue.fields.status.name) || '',
       })),
-      blockedBy: blockedBy.map((l) => ({ key: l.inwardIssue.key })),
+      blockedBy: blockedByAll.map((l) => ({
+        key: l.inwardIssue.key,
+        summary: (l.inwardIssue.fields && l.inwardIssue.fields.summary) || '',
+        status: (l.inwardIssue.fields && l.inwardIssue.fields.status && l.inwardIssue.fields.status.name) || '',
+      })),
       linked: links
         .filter((l) => l.type && l.type.name !== 'Blocks')
         .map((l) => ({
@@ -259,4 +374,10 @@ function assembleContext(parts) {
   };
 }
 
-module.exports = { assembleContext, countRecentDistinctCommenters, topCommenters, GRAPH_SCOPES };
+module.exports = {
+  assembleContext,
+  countRecentDistinctCommenters,
+  topCommenters,
+  selectTeammatesToProbe,
+  GRAPH_SCOPES,
+};

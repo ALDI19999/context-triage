@@ -20,22 +20,25 @@
 
 const Resolver = require('@forge/resolver').default;
 const { fetchContext, issueKeyFromPayload } = require('./context');
+const { normalizeIssueKey, validateWriteAction } = require('./actions');
 const jira = require('./jira');
 const { seedBizops } = require('./seed');
 
 const resolver = new Resolver();
 
 resolver.define('getIssueContext', async (req) => {
-  const issueKey = (req.payload && req.payload.issueKey) || issueKeyFromPayload(req, null);
-  if (!issueKey) throw new Error('issueKey is required');
+  const issueKey = normalizeIssueKey(
+    (req.payload && req.payload.issueKey) || issueKeyFromPayload(req, null),
+  );
+  if (!issueKey) throw new Error('a valid issueKey is required (for example KAN-22)');
   return fetchContext(issueKey, req);
 });
 
 resolver.define('getWritePermissions', async (req) => {
   // Panel-side pre-check (D34): Apply buttons render disabled with a reason
   // when the caller lacks permission, instead of failing on the last click.
-  const issueKey = req.payload && req.payload.issueKey;
-  if (!issueKey) throw new Error('issueKey is required');
+  const issueKey = normalizeIssueKey(req.payload && req.payload.issueKey);
+  if (!issueKey) throw new Error('a valid issueKey is required (for example KAN-22)');
   return jira.myPermissions(issueKey, 'EDIT_ISSUES,ASSIGN_ISSUES');
 });
 
@@ -54,40 +57,61 @@ resolver.define('seedBizops', async (req) => {
 });
 
 resolver.define('applyTriageAction', async (req) => {
-  const { issueKey, action, priorityName, label, assigneeAccountId, confirmed } = req.payload || {};
-  if (!issueKey || !action) throw new Error('issueKey and action are required');
+  const payload = req.payload || {};
+  const issueKey = normalizeIssueKey(payload.issueKey);
+  const { action, priorityName, assigneeAccountId, confirmed } = payload;
+  const label = payload.label || 'triage-reviewed';
+  if (!issueKey || !action) throw new Error('a valid issueKey and action are required');
+  if (!['setPriority', 'addLabel', 'reassign'].includes(action)) {
+    throw new Error(`Unknown action: ${action}`);
+  }
   if (confirmed !== true) {
     throw new Error('Write refused: a human must confirm this action in the panel first');
   }
+  if (
+    action === 'setPriority' &&
+    !['Lowest', 'Low', 'Medium', 'High', 'Highest'].includes(priorityName)
+  ) {
+    throw new Error('priorityName must be one of Lowest, Low, Medium, High, Highest');
+  }
+  if (action === 'addLabel' && !/^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/.test(label)) {
+    throw new Error('label must be 1-50 chars of letters, digits, dash or underscore (no spaces)');
+  }
+  if (
+    action === 'reassign' &&
+    (!assigneeAccountId || typeof assigneeAccountId !== 'string' || assigneeAccountId.length > 128)
+  ) {
+    throw new Error('a valid assigneeAccountId is required for reassign');
+  }
 
-  const needed =
-    action === 'reassign' ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES';
+  const needed = action === 'reassign' ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES';
   const perms = await jira.myPermissions(issueKey, needed);
   if (!perms[needed]) {
     throw new Error(`Write refused: you do not have the ${needed} permission on ${issueKey}`);
   }
 
+  // Re-validate against a fresh bundle: a stale panel must not write on
+  // aged-out evidence, and Reassign may only target a current delegation
+  // candidate (src/actions.js validateWriteAction).
+  const bundle = await fetchContext(issueKey, req);
+  const verdict = validateWriteAction(bundle, {
+    action,
+    priorityName,
+    label,
+    assigneeAccountId,
+  });
+  if (!verdict.ok) throw new Error(verdict.reason);
+
   if (action === 'setPriority') {
-    if (!['Lowest', 'Low', 'Medium', 'High', 'Highest'].includes(priorityName)) {
-      throw new Error('priorityName must be one of Lowest, Low, Medium, High, Highest');
-    }
     await jira.setPriority(issueKey, priorityName);
     return { applied: true, action, issueKey, priorityName };
   }
   if (action === 'addLabel') {
-    const value = label || 'triage-reviewed';
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/.test(value)) {
-      throw new Error('label must be 1-50 chars of letters, digits, dash or underscore (no spaces)');
-    }
-    await jira.addLabel(issueKey, value);
-    return { applied: true, action, issueKey, label: value };
+    await jira.addLabel(issueKey, label);
+    return { applied: true, action, issueKey, label };
   }
-  if (action === 'reassign') {
-    if (!assigneeAccountId || typeof assigneeAccountId !== 'string' || assigneeAccountId.length > 128) throw new Error('a valid assigneeAccountId is required for reassign');
-    await jira.reassign(issueKey, assigneeAccountId);
-    return { applied: true, action, issueKey, assigneeAccountId };
-  }
-  throw new Error(`Unknown action: ${action}`);
+  await jira.reassign(issueKey, assigneeAccountId);
+  return { applied: true, action, issueKey, assigneeAccountId };
 });
 
 exports.handler = resolver.getDefinitions();
@@ -95,24 +119,35 @@ exports.handler = resolver.getDefinitions();
 /* ---- Rovo agent actions + MCP tools (identical handlers, all GET) ---- */
 
 async function actionContext(payload, explicitKey) {
-  const issueKey = issueKeyFromPayload(payload, explicitKey);
-  if (!issueKey) {
+  const rawKey = issueKeyFromPayload(payload, explicitKey);
+  if (!rawKey) {
     return { notes: ['No issue key was given and no issue is open on screen — ask the user which issue they mean.'] };
   }
-  return fetchContext(issueKey, payload);
+  const issueKey = normalizeIssueKey(rawKey);
+  if (!issueKey) {
+    return {
+      notes: [`"${rawKey}" is not shaped like a Jira issue key (for example KAN-22) — ask the user to check it. No score was computed.`],
+    };
+  }
+  const bundle = await fetchContext(issueKey, payload);
+  if (bundle.issueError) {
+    // Never hand an agent a fabricated 0/100 for an unreadable issue.
+    return { issue: { key: issueKey }, notes: bundle.notes };
+  }
+  return bundle;
 }
 
 exports.getIssueContext = async (payload) => actionContext(payload, payload && payload.issueKey);
 
 exports.findRelatedIssues = async (payload) => {
   const bundle = await actionContext(payload, payload && payload.issueKey);
-  if (!bundle.issue) return bundle;
+  if (!bundle.issue || !bundle.triage) return bundle;
   return { issue: bundle.issue, related: bundle.related, notes: bundle.notes };
 };
 
 exports.whoIsInvolved = async (payload) => {
   const bundle = await actionContext(payload, payload && payload.issueKey);
-  if (!bundle.issue) return bundle;
+  if (!bundle.issue || !bundle.triage) return bundle;
   return {
     issue: bundle.issue,
     assignee: bundle.issue.assignee,
@@ -127,20 +162,34 @@ exports.whoIsInvolved = async (payload) => {
 };
 
 exports.whatIsPersonWorkingOn = async (payload) => {
-  const person = payload && payload.person;
+  const person =
+    payload && typeof payload.person === 'string' ? payload.person.trim() : '';
   let accountId = payload && payload.context && payload.context.accountId;
   let displayName = null;
   if (person) {
-    const users = await jira.findUsers(person);
+    let users;
+    try {
+      users = await jira.findUsers(person);
+    } catch (err) {
+      return {
+        notes: [`User search for "${person}" could not be read (${String((err && err.message) || err)}) — no workload is reported rather than a guessed one.`],
+      };
+    }
     if (!users || users.length === 0) {
       return { notes: [`No Jira user matched "${person}" — check the name or email.`] };
     }
-    if (users.length > 1 && !users.some((u) => u.displayName && u.displayName.toLowerCase() === String(person).toLowerCase())) {
-      return { notes: [`"${person}" matches ${users.length} people: ${users.map((u) => u.displayName).join(', ')}. Ask which one.`] };
+    const query = person.toLowerCase();
+    const exact = users.filter(
+      (u) =>
+        (u.displayName && u.displayName.toLowerCase() === query) ||
+        (u.emailAddress && u.emailAddress.toLowerCase() === query),
+    );
+    if (exact.length !== 1 && users.length > 1) {
+      return { notes: [`"${person}" matches ${users.length} people: ${users.map((u) => u.displayName).join(', ')}. Ask which one (an exact name or email resolves it).`] };
     }
-    const exact = users.find((u) => u.displayName && u.displayName.toLowerCase() === String(person).toLowerCase()) || users[0];
-    accountId = exact.accountId;
-    displayName = exact.displayName;
+    const chosen = exact[0] || users[0];
+    accountId = chosen.accountId;
+    displayName = chosen.displayName;
   }
   if (!accountId) return { notes: ['Could not determine whose work to list.'] };
   const { twgAll, Q, userAri, isDoneWorkItem } = require('./twg');
@@ -187,7 +236,7 @@ exports.whatIsPersonWorkingOn = async (payload) => {
 
 exports.suggestPriority = async (payload) => {
   const bundle = await actionContext(payload, payload && payload.issueKey);
-  if (!bundle.issue) return bundle;
+  if (!bundle.issue || !bundle.triage) return bundle;
   return {
     issue: bundle.issue,
     triage: bundle.triage,

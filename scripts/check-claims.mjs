@@ -197,6 +197,49 @@ for (const pts of [WEIGHTS.dueOverdue, WEIGHTS.dueWithin2Days, WEIGHTS.dueWithin
   if (!panel.includes(`<td>+${pts}</td>`)) failures.push(`panel weights table missing +${pts} from src/triage.js`);
 }
 if (/Cross-team discussion/.test(panel)) failures.push('panel weights claim cross-team discussion the code does not check');
+if (!panel.includes(`<td>+${WEIGHTS.blocksPerIssue} each (max +${WEIGHTS.blocksMax})</td>`)) {
+  failures.push('panel weights table blocks row drifted from src/triage.js');
+}
+
+// 9. Evidence ledger + every printed test count (15 Dec audit): EVIDENCE.md
+// was previously unchecked, so its test count and unproven rows could drift
+// silently. Every "N tests" printed in a submission document must equal the
+// real suite, and the unproven rows must stay unproven until a dated live
+// observation replaces them.
+const evidence = readFileSync(`${root}EVIDENCE.md`, 'utf8');
+const support = readFileSync(`${root}SUPPORT.md`, 'utf8');
+const skill = readFileSync(`${root}skill.md`, 'utf8');
+const prompt = readFileSync(`${root}prompts/prompt.md`, 'utf8');
+for (const [name, doc] of Object.entries({ ...allDocs, EVIDENCE: evidence, SUPPORT: support })) {
+  for (const m of doc.matchAll(/(\d+) (?:automated |offline )?tests\b/g)) {
+    if (Number(m[1]) !== realPass) {
+      failures.push(`${name} prints ${m[1]} tests but the suite passes ${realPass}`);
+    }
+  }
+}
+for (const claim of [
+  'MCP invocation end to end',
+  'Reassign confirmed write',
+  'Clean-site install-swap',
+  'FSRT scan',
+  'Video < 5 min',
+]) {
+  const row = new RegExp(`\\| ${claim}[^|]*\\| \\*\\*unproven\\*\\*`);
+  if (!row.test(evidence)) {
+    failures.push(`EVIDENCE.md must keep "${claim}" marked **unproven** until proven live`);
+  }
+}
+// skill.md must document exactly the manifest MCP tools, and both agent
+// surfaces must carry the reassign-reason honesty rule.
+const skillTools = [...skill.matchAll(/^- `([a-z-]+)\(/gm)].map((m) => m[1]);
+if (JSON.stringify(skillTools) !== JSON.stringify(mcpTools)) {
+  failures.push(`skill.md tools ${JSON.stringify(skillTools)} != manifest rovo:mcp tools ${JSON.stringify(mcpTools)}`);
+}
+for (const [name, doc] of [['skill.md', skill], ['prompts/prompt.md', prompt]]) {
+  if (!/reassign\.reason/.test(doc)) {
+    failures.push(`${name} must instruct reporting reassign.reason instead of inventing a candidate`);
+  }
+}
 
 if (failures.length > 0) {
   console.error('check:claims FAILED');

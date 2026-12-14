@@ -10,10 +10,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: "24"}
-      - run: npm install
+      - run: npm ci
       - run: npm test
       - run: npm run check:claims
-      - run: cd static/context-panel && npm install && npm run build && test -f build/index.html
+      - run: cd static/context-panel && npm ci && npm run build && test -f build/index.html
       - run: npm install -g @forge/cli
       - name: Forge login
         env:

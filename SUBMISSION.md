@@ -52,8 +52,15 @@
 - [x] Evidence-honesty audit 15 Dec: scope ledger not-attempted state,
       all-signal reasons, Done-category scoring, seed-repair checklist
       shown in panel, cross-document claim guards in check:claims
-      (73 tests) — production redeploy of this commit still required
-      before it is judge-visible
+- [x] Kill-test audit 15 Dec (offline, 86 tests): unreadable issue
+      fabricates no score/writes, done links/issues create no urgency
+      or delegation, invalid dates never roll over, truncation reported
+      for every graph source, at most six teammates probed, confirmed
+      writes re-validated server-side against fresh evidence,
+      check:claims now also guards EVIDENCE.md — production redeploy of
+      this commit (push with [production] marker) still required before
+      it is judge-visible; CI for this commit is not claimed until the
+      push lands
 
 ## Field kill-tests before freeze (18 Dec) — synthetic green is not proof
 

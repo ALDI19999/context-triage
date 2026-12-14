@@ -37,8 +37,13 @@ through human-confirmed buttons in the app's Jira panel.
 
 - `issueKey` is optional: when omitted, the tool uses the issue open on
   screen (Rovo context). Outside Rovo, always pass an explicit key.
+  Likewise pass an explicit `person` to `what-is-person-working-on`
+  outside Rovo; omitting it only means "the asking user" where the
+  caller context carries an account.
 - Never present an empty result as "nothing exists": if a tool reports a
-  source could not be read, say the answer may be incomplete.
+  source could not be read, say the answer may be incomplete. A truncated
+  list (`coverage.truncated`, or a candidate with `openCountTruncated`)
+  is a floor, not an exact count — say so.
 - The bottleneck flag never lowers an issue's urgency score. Report both.
 - If `reassign.available` is false, report `reassign.reason` verbatim;
   never invent a delegation candidate other than the returned ones.

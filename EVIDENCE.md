@@ -18,8 +18,9 @@ exist.
 | Production installation link active; app Installed/Admin v2.13.0 | live | 14 Dec 2026, Distribution → Sharing / Connected apps |
 | MCP tools exposure Enabled | live | 14 Dec 2026, Connected apps → Tools |
 | CI green (tests + check:claims + panel build + Forge deploy) | CI | run #25 per 15 Dec check; re-verify run id before submit |
-| Scoring/assembly/honesty logic, 73 tests, check:claims guards | offline | `npm ci && npm test && npm run check:claims` |
+| Scoring/assembly/honesty logic, 86 tests, check:claims guards | offline | `npm ci && npm test && npm run check:claims` |
 | Panel bundle builds | offline | `cd static/context-panel && npm ci && npm run build` |
+| Kill-test audit regressions (unreadable issue, done links, write re-validation) | offline | `test/audit-2026-12-15.test.js`, 15 Dec 2026; live write paths unchanged in shape, Reassign still unproven below |
 | MCP invocation end to end from a third-party client | **unproven** | exposure Enabled is not an invocation |
 | Reassign confirmed write | **unproven** | no second assignee/candidate on test site yet |
 | Clean-site install-swap via installation link (other org) | **unproven** | seeder/JUDGES.md not yet run by an external tester |

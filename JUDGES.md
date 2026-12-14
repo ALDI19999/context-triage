@@ -50,7 +50,8 @@ launch"* — and read the panel top to bottom. You should see:
   in Step 2.4; the panel says "No linked business goals" rather than
   inventing one.
 - **Blocks**: the next two seeded issues (the seed checklist prints
-  their exact keys — keys depend on your project).
+  their exact keys — keys depend on your project). Only open blocked
+  issues add points; completing one lowers the hero score honestly.
 - A **Bottleneck** notice: the owner carries 12 seeded open items
   (threshold 10; more if the seeding user already had open work, and
   the Teamwork Graph may need a short indexing lag after seeding —
@@ -75,7 +76,8 @@ if none exists, the panel prints the reason Reassign is unavailable
 instead of omitting it silently (its live write is not yet proven on
 our single-assignee test site). Nothing is written yet: a confirmation
 appears first. Confirm, and the change is made in Jira — after the app
-re-checks your permissions. While that check is running the panel says
+re-checks your permissions and re-validates the action against a fresh
+read of the issue, so a stale panel cannot write on aged-out evidence. While that check is running the panel says
 "Checking write permissions…"; only a completed check that returns
 false is reported as `EDIT_ISSUES`/`ASSIGN_ISSUES` missing, with the
 buttons disabled and the reason shown instead of failing silently.

@@ -129,6 +129,75 @@ function labelAction(labels) {
   };
 }
 
+/**
+ * Normalise a user/agent-supplied issue key (" kan-22 " -> "KAN-22").
+ * Returns null for anything that is not shaped like a Jira issue key, so
+ * callers can ask again instead of querying Jira with garbage and
+ * presenting the failure as a score.
+ */
+function normalizeIssueKey(value) {
+  if (typeof value !== 'string') return null;
+  const key = value.trim().toUpperCase();
+  return /^[A-Z][A-Z0-9_]{0,19}-\d{1,10}$/.test(key) ? key : null;
+}
+
+/**
+ * Server-side write guard: a confirmed panel action is re-validated
+ * against a FRESH context bundle immediately before writing, so a stale
+ * panel (score aged out, label already added, candidate no longer a
+ * delegation candidate, issue since completed) cannot write on old
+ * evidence, and Reassign can only ever target a current candidate other
+ * than the owner — never an arbitrary accountId. Pure: unit-tested
+ * offline; the live write paths it guards are the proven Apply
+ * priority / Add label flows plus the not-yet-proven Reassign.
+ */
+function validateWriteAction(bundle, payload = {}) {
+  const refuse = (reason) => ({ ok: false, reason });
+  if (!bundle || bundle.issueError || !bundle.triage) {
+    return refuse(
+      'Write refused: this issue could not be re-read, so the action cannot be re-validated. Reopen the panel and try again.',
+    );
+  }
+  if (payload.action === 'setPriority') {
+    const priority = bundle.actions && bundle.actions.priority;
+    if (!priority || !priority.shouldApply) {
+      return refuse(
+        `Write refused: ${(priority && priority.reason) || 'no priority change is currently recommended.'} Reopen the panel for the current recommendation.`,
+      );
+    }
+    if (payload.priorityName !== priority.recommended) {
+      return refuse(
+        `Write refused: the current score recommends ${priority.recommended}, not ${payload.priorityName}. Reopen the panel for the current recommendation.`,
+      );
+    }
+    return { ok: true };
+  }
+  if (payload.action === 'addLabel') {
+    const label = bundle.actions && bundle.actions.label;
+    if (payload.label !== TRIAGE_LABEL) {
+      return refuse(`Write refused: Context Triage only adds the ${TRIAGE_LABEL} label.`);
+    }
+    if (!label || !label.shouldApply) {
+      return refuse(
+        `Write refused: ${(label && label.reason) || 'the label change is not currently offered.'}`,
+      );
+    }
+    return { ok: true };
+  }
+  if (payload.action === 'reassign') {
+    const candidates =
+      (bundle.reassign && bundle.reassign.candidates) || bundle.delegation || [];
+    const candidate = candidates.find((c) => c.accountId === payload.assigneeAccountId);
+    if (!candidate) {
+      return refuse(
+        `Write refused: ${(bundle.reassign && bundle.reassign.reason) || 'that person is not a current delegation candidate for this issue.'} Reopen the panel for the current candidates.`,
+      );
+    }
+    return { ok: true };
+  }
+  return refuse(`Write refused: unknown action "${payload.action}".`);
+}
+
 module.exports = {
   PRIORITY_LADDER,
   LEVEL_PRIORITY,
@@ -137,4 +206,6 @@ module.exports = {
   recommendPriority,
   normalizeLabels,
   labelAction,
+  normalizeIssueKey,
+  validateWriteAction,
 };

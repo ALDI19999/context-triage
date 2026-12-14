@@ -83,7 +83,7 @@ Forge throughout: a Custom UI (React) issue panel, a resolver and five
 read-only actions shared verbatim between the Rovo agent and the
 `rovo:mcp` module, and curated Teamwork Graph queries for goals, teams,
 comments and workloads. The scoring engine is a pure function with
-73 automated tests that run offline; a `check:claims` script
+86 automated tests that run offline; a `check:claims` script
 fails if the test count, scoring weights, seed arithmetic or evidence
 boundaries in the submission documents drift from the code. Live-site
 numbers are dated screen observations, not script-verified.
@@ -94,7 +94,10 @@ model**: every source is labelled read, genuinely empty, or unreadable
 ledger in the panel shows which graph scopes were actually read on
 that run — because the Teamwork Graph's failure mode is silence, and
 an app that cannot tell "nothing there" from "could not look" will
-lie to its users. Second, **bounded fan-out**: graph calls carry a
+lie to its users. The same rule covers the issue itself: an unreadable
+issue shows no score at all rather than a fabricated 0/100, blocking
+finished work adds no points, and every confirmed write is
+re-validated against a fresh read before it lands. Second, **bounded fan-out**: graph calls carry a
 six-second budget, capped paging and isolated retries, keeping every
 action far below Rovo's response ceiling on real data.
 

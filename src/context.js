@@ -17,10 +17,9 @@
 
 const jira = require('./jira');
 const { twgAll, Q, COMMENTS_SINCE, isDoneWorkItem, userAri, issueAri } = require('./twg');
-const { assembleContext } = require('./assemble');
+const { assembleContext, selectTeammatesToProbe } = require('./assemble');
 
 const MAX_TEAMMATES_PROBED = 6;
-const MAX_DELEGATION_CANDIDATES_SOURCE = 12;
 
 async function attempt(fn) {
   try {
@@ -72,8 +71,13 @@ async function fetchContext(issueKey, payload) {
   if (openCount !== null && openCount > 10 && firstTeam) {
     teamMembers = await attempt(() => twgAll('atlassianTeamMembers', Q.teamMembers, { teamAri: firstTeam.id }, 'contexttriage_teamMembers'));
     if (!teamMembers.error) {
-      const members = (teamMembers.items || []).slice(0, MAX_DELEGATION_CANDIDATES_SOURCE);
-      const probed = members.slice(0, MAX_TEAMMATES_PROBED + 1); // +1: the assignee is in the list too
+      // Owner excluded before the cap: at most six TEAMMATES are probed,
+      // as documented, whether or not the owner appears in the list.
+      const probed = selectTeammatesToProbe(
+        teamMembers.items || [],
+        assigneeId,
+        MAX_TEAMMATES_PROBED,
+      );
       const loads = await Promise.all(
         probed.map(async (member) => {
           const load = await attempt(() =>
@@ -81,7 +85,12 @@ async function fetchContext(issueKey, payload) {
           );
           return load.error
             ? null
-            : { name: member.name, accountId: member.accountId, openCount: (load.items || []).filter((w) => !isDoneWorkItem(w)).length };
+            : {
+                name: member.name,
+                accountId: member.accountId,
+                openCount: (load.items || []).filter((w) => !isDoneWorkItem(w)).length,
+                openCountTruncated: Boolean(load.coverage && load.coverage.truncated),
+              };
         }),
       );
       teamLoads = loads.filter(Boolean);

@@ -36,6 +36,7 @@ export default function App() {
   const [permError, setPermError] = useState(null);
   const [error, setError] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
+  const [applying, setApplying] = useState(false);
   const [actionResult, setActionResult] = useState(null);
   const [showWeights, setShowWeights] = useState(false);
   const [rovoEnabled, setRovoEnabled] = useState(false);
@@ -87,7 +88,8 @@ export default function App() {
   }, [load]);
 
   const apply = async () => {
-    if (!pendingAction) return;
+    if (!pendingAction || applying) return;
+    setApplying(true);
     try {
       const res = await invoke('applyTriageAction', {
         issueKey,
@@ -100,16 +102,22 @@ export default function App() {
     } catch (e) {
       setActionResult(`Not applied: ${String((e && e.message) || e)}`);
       setPendingAction(null);
+    } finally {
+      setApplying(false);
     }
   };
 
   const askAgent = async () => {
-    await rovo.open({
-      type: 'forge',
-      agentName: 'Context Triage',
-      agentKey: 'context-triage-agent',
-      prompt: `How urgent is ${issueKey} and why? Who is involved, and is the owner overloaded?`,
-    });
+    try {
+      await rovo.open({
+        type: 'forge',
+        agentName: 'Context Triage',
+        agentKey: 'context-triage-agent',
+        prompt: `How urgent is ${issueKey} and why? Who is involved, and is the owner overloaded?`,
+      });
+    } catch (e) {
+      setActionResult(`Could not open the Context Triage agent: ${String((e && e.message) || e)}`);
+    }
   };
 
   const seed = async () => {
@@ -135,6 +143,43 @@ export default function App() {
   if (!bundle) return <div className="panel">Loading context…</div>;
 
   const { issue, triage, delegation, goals, people, related, graphContext, notes } = bundle;
+  const seedFooter = (
+    <footer className="seed">
+      {!seedConfirm ? (
+        <button type="button" disabled={seeding} onClick={() => setSeedConfirm(true)}>
+          Seed demo data (BIZOPS)
+        </button>
+      ) : (
+        <span>
+          Create 19 demo issues in project BIZOPS (or this project if BIZOPS is not
+          visible to you)?{' '}
+          <button type="button" disabled={seeding} onClick={seed}>Confirm seed</button>{' '}
+          <button type="button" onClick={() => setSeedConfirm(false)}>Cancel</button>
+        </span>
+      )}
+      {seedState && <p>{seedState}</p>}
+    </footer>
+  );
+  if (!triage) {
+    // Issue could not be read: say so, show no fabricated score, and keep
+    // the seeder reachable (it does not depend on this issue loading).
+    return (
+      <div className="panel">
+        <div className="incomplete-banner">
+          Context Triage could not read {issue.key || 'this issue'} — no score is
+          shown rather than a fabricated one.
+          {notes && notes.length > 0 && (
+            <ul>
+              {notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {seedFooter}
+      </div>
+    );
+  }
   // Reassign is offered only for a real candidate other than the current
   // owner/bottleneck; otherwise the panel states why it is unavailable
   // instead of silently omitting the button.
@@ -240,7 +285,7 @@ export default function App() {
               <tr><td>Overdue</td><td>+40</td></tr>
               <tr><td>Due within 2 days</td><td>+30</td></tr>
               <tr><td>Due within 5 days</td><td>+15</td></tr>
-              <tr><td>Blocks another issue</td><td>+15 each (max +30)</td></tr>
+              <tr><td>Blocks another open issue</td><td>+15 each (max +30)</td></tr>
               <tr><td>Linked to a business goal</td><td>+20</td></tr>
               <tr><td>Discussion this week (2+ people)</td><td>+10</td></tr>
             </tbody>
@@ -259,7 +304,7 @@ export default function App() {
             {delegation.length > 0 && (
               <div>
                 Lighter teammates:{' '}
-                {delegation.map((d) => `${d.name} (${d.openCount} open)`).join(', ')}
+                {delegation.map((d) => `${d.name} (${d.openCount}${d.openCountTruncated ? '+' : ''} open)`).join(', ')}
               </div>
             )}
           </div>
@@ -293,7 +338,7 @@ export default function App() {
               title={canAssign ? '' : permsChecking ? 'Checking write permissions…' : 'You do not have the ASSIGN_ISSUES permission on this issue'}
               onClick={() =>
                 setPendingAction({
-                  label: `Reassign ${issue.key} to ${d.name} (${d.openCount} open items)`,
+                  label: `Reassign ${issue.key} to ${d.name} (${d.openCount}${d.openCountTruncated ? '+' : ''} open items)`,
                   payload: { action: 'reassign', assigneeAccountId: d.accountId },
                 })
               }
@@ -356,8 +401,10 @@ export default function App() {
         {pendingAction && (
           <div className="confirm" role="dialog" aria-modal="true">
             <p>{pendingAction.label}? This writes to Jira immediately.</p>
-            <button type="button" onClick={apply}>Confirm</button>
-            <button type="button" onClick={() => setPendingAction(null)}>Cancel</button>
+            <button type="button" disabled={applying} onClick={apply}>
+              {applying ? 'Applying…' : 'Confirm'}
+            </button>
+            <button type="button" disabled={applying} onClick={() => setPendingAction(null)}>Cancel</button>
           </div>
         )}
       </section>
@@ -370,8 +417,8 @@ export default function App() {
             : 'No linked business goals.'}</p>
         ) : (
           <ul>
-            {goals.map((g) => (
-              <li key={g.name}>{g.url ? <a href={g.url}>{g.name}</a> : g.name}</li>
+            {goals.map((g, i) => (
+              <li key={`${g.name}-${i}`}>{g.url ? <a href={g.url}>{g.name}</a> : g.name}</li>
             ))}
           </ul>
         )}
@@ -409,14 +456,18 @@ export default function App() {
           <p>No linked issues.</p>
         ) : (
           <ul>
-            {related.blocks.map((b) => (
-              <li key={b.key}>Blocks {b.key} — {b.summary} ({b.status})</li>
+            {related.blocks.map((b, i) => (
+              <li key={`${b.key}-${i}`}>Blocks {b.key} — {b.summary} ({b.status})</li>
             ))}
-            {related.blockedBy.map((b) => (
-              <li key={b.key}>Blocked by {b.key}</li>
+            {related.blockedBy.map((b, i) => (
+              <li key={`${b.key}-${i}`}>
+                Blocked by {b.key}
+                {b.summary ? ` — ${b.summary}` : ''}
+                {b.status ? ` (${b.status})` : ''}
+              </li>
             ))}
-            {related.linked.map((l) => (
-              <li key={`${l.type}-${l.key}`}>{l.type}: {l.key}</li>
+            {related.linked.map((l, i) => (
+              <li key={`${l.type}-${l.key}-${i}`}>{l.type}: {l.key}</li>
             ))}
           </ul>
         )}
@@ -431,21 +482,7 @@ export default function App() {
         )}
       </section>
 
-      <footer className="seed">
-        {!seedConfirm ? (
-          <button type="button" disabled={seeding} onClick={() => setSeedConfirm(true)}>
-            Seed demo data (BIZOPS)
-          </button>
-        ) : (
-          <span>
-            Create 19 demo issues in project BIZOPS (or this project if BIZOPS is not
-            visible to you)?{' '}
-            <button type="button" disabled={seeding} onClick={seed}>Confirm seed</button>{' '}
-            <button type="button" onClick={() => setSeedConfirm(false)}>Cancel</button>
-          </span>
-        )}
-        {seedState && <p>{seedState}</p>}
-      </footer>
+      {seedFooter}
     </div>
   );
 }
