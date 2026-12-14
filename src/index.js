@@ -120,6 +120,7 @@ exports.whoIsInvolved = async (payload) => {
     people: bundle.people,
     goals: bundle.goals,
     delegation: bundle.delegation,
+    reassign: bundle.reassign,
     bottleneck: bundle.triage.bottleneck,
     notes: bundle.notes,
   };
@@ -191,6 +192,7 @@ exports.suggestPriority = async (payload) => {
     issue: bundle.issue,
     triage: bundle.triage,
     delegation: bundle.delegation,
+    reassign: bundle.reassign,
     notes: bundle.notes,
   };
 };

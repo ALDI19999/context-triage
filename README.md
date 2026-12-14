@@ -16,12 +16,12 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **49 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **54 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
 | Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo + MCP), with workload-aware delegation and human-confirmed writes. Panel, confirmed write action, and workload-aware delegation ship together in one workflow, not as a roadmap. |
 | Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed delegation. |
-| Bonus: Atlassian MCP | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`, reachable at `https://mcp.atlassian.com/forge/<appId>` after a site admin enables them (steps below). |
+| Bonus: Atlassian MCP | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), but an end-to-end MCP invocation from a third-party client is not yet verified (see Status), so exposure is proven, invocation is not claimed. |
 | Bonus: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
 
 ## What it does — one workflow, end to end
@@ -34,9 +34,12 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 3. If the owner carries more than 10 open items, a **Bottleneck Flag**
    appears (it never lowers the urgency) with the two lightest teammates
    as delegation candidates.
-4. A person clicks **Apply priority** or **Reassign to …**, confirms, and
-   only then does the app write to Jira — after re-checking that person's
-   Jira permissions.
+4. A person clicks **Apply priority**, **Add label**, or — only when a
+   real delegation candidate other than the owner exists —
+   **Reassign to …**, confirms, and only then does the app write to
+   Jira, after re-checking that person's Jira permissions. When no
+   candidate exists the panel states why Reassign is unavailable
+   instead of silently omitting it.
 5. The same answers are available in **Rovo Chat** ("How urgent is this
    request and why?") and the same five read-only tools are declared as an MCP
    server (`rovo:mcp` + `skill.md`) for other agents.
@@ -102,20 +105,27 @@ surfaces. The Jira panel works on any site, with or without Rovo.
 ## Development
 
 ```bash
-npm test            # 49 offline tests: scoring engine + BIZOPS smoke tests
+npm test            # 54 offline tests: scoring engine + BIZOPS smoke tests
 npm run check:claims  # re-verify README numbers against the code
 ```
 
-Status (12 Dec 2026, verified on screen): the panel is live on a Jira
+Status (14 Dec 2026, verified on screen): the panel is live on a Jira
 site — seeded hero **70/100 High** ("Overdue", "Blocks 2 issues",
-Bottleneck 12 open items vs threshold 10), and a confirmed Apply
-priority write changed the issue Medium → High in Jira. On Atlassian's
-official Forge demo site the **Context Triage Rovo agent** answered the
-same hero from real data — score 70, same reasons, same bottleneck and
-delegation candidates — with no context pasted in. Not yet verified,
-and therefore not claimed as live: a third-party MCP call (the
-`rovo:mcp` module declares the same five read-only tools), the
-production judge installation link, and the FSRT scan. `npm audit`
+Bottleneck 12 open items vs threshold 10). Confirmed writes proven in
+Jira: **Apply priority** changed an issue Medium → High, and **Add
+label** persisted `triage-reviewed` after reload (KAN-22, 43/100
+Medium). On Atlassian's official Forge demo site the **Context Triage
+Rovo agent** answered the same hero from real data — score 70, same
+reasons, same bottleneck and delegation candidates — with no context
+pasted in. The production **installation link is active** (Distribution
+→ Sharing) and the app shows Installed/Admin in Connected apps
+(version 2.13.0); the **MCP tools exposure is Enabled** there. Not yet
+verified, and therefore not claimed: an end-to-end MCP invocation from
+a third-party MCP client (exposure Enabled is not an invocation), a
+confirmed **Reassign** write (on the test site the only visible
+assignee was the owner, so no candidate existed — the panel now
+states that reason explicitly), a clean-site install-swap, and the
+FSRT scan. `npm audit`
 runs in CI on every push: panel **0 vulnerabilities** after the 12 Dec
 fix; root keeps 7 moderate advisories, all transitive inside the
 Atlassian Forge SDK (`@forge/manifest` and friends), none in app code.

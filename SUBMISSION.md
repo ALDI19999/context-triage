@@ -11,17 +11,20 @@
 ## Freeze requirements (BEDAH-LIVE.md D14 — freeze fails if any is missing)
 
 - [x] Jira issue panel live (12 Dec: hero 70/100 High KAN-4 + MSD-19)
-- [x] Apply priority confirmed write (12 Dec Medium→High); [ ] Reassign, Add label
+- [x] Apply priority confirmed write (12 Dec Medium→High)
+- [x] Add label confirmed write (14 Dec KAN-22 `triage-reviewed` persisted after reload)
+- [ ] Reassign confirmed write — not yet proven: only visible assignee was the owner, no candidate existed; panel now states the unavailable reason explicitly
 - [x] Bottleneck 12/10 + delegation candidates on screen (12 Dec MSD-19)
 - [x] Rovo agent same score 70 from real data (12 Dec Forge demo site)
-- [ ] MCP live call proven (`rovo:mcp` 5 tools declared + `skill.md`)
+- [x] MCP tools exposure **Enabled** in Connected apps (14 Dec, persistent)
+- [ ] MCP invocation end-to-end proven from a third-party MCP client (exposure ≠ invocation)
 - [ ] BIZOPS seeder + `JUDGES.md` verified on a clean site by an external
       tester (install-swap, by 16 Dec — D19)
 
 ## Submission assets
 
-- [ ] Installation link (from the frozen **judge copy** app — D30; the
-      development app keeps changing, the judge copy does not)
+- [x] Installation link active (14 Dec, Distribution → Sharing, production v2.13.0 Installed/Admin)
+- [ ] Clean-site install-swap with that link (not our organisation)
 - [ ] Video < 5 min, public YouTube (structure: D18 — workflow complete
       by 2:30, nothing critical after 3:15)
 - [ ] Write-up from `WRITEUP-DRAFT.md`, final numbers filled
@@ -29,13 +32,16 @@
       "Requires Atlassian Cloud site with Rovo enabled" (D26)
 - [ ] FSRT scan + `npm audit` clean, recorded in README (D32)
 
-## Open blockers (status 10 Dec 2026)
+## Open blockers (status 14 Dec 2026)
 
 - [x] Atlassian developer site exists (context-triage.atlassian.net);
       Forge secrets live in GitHub Secrets (never in chat)
 - [x] Development deploy green via GitHub Actions (run #9, 2ba38a9)
 - [x] Install + panel numbers verified on screen 12 Dec (BUKTI-LIVE)
 - [x] Rovo agent verified on Forge demo site; trial site stayed 0 agents
-      (trial cancels 24 Dec); [ ] MCP live call
-- [ ] Production deploy + Distribution → **Sharing** installation link
+      (trial cancels 24 Dec); [x] MCP exposure Enabled 14 Dec;
+      [ ] MCP invocation end-to-end
+- [x] Production deploy (12 Dec v2.1.0, CI run 48854867135)
+- [x] Distribution → **Sharing** installation link active (14 Dec)
+- [ ] Clean-site install-swap test with the installation link
 - [ ] Video, FSRT/npm audit, Devpost submit (target 21 Dec)

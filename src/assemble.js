@@ -94,16 +94,57 @@ function assembleContext(parts) {
   // Workload-aware delegation (AUDIT-NEON delta 1, BEDAH-LIVE D14):
   // only computed when the Bottleneck Flag is active; candidates are the
   // assignee's own teammates, lightest first, assignee excluded.
+  // Reassign honesty (14 Dec): a candidate must be a real, named person
+  // other than the current owner/bottleneck with a readable workload.
+  // When no such candidate exists the bundle says WHY Reassign is
+  // unavailable instead of silently omitting the button (KAN-22: the
+  // only visible assignee was the owner, so no button appeared and
+  // nothing explained it).
+  const assigneeId = fields.assignee && fields.assignee.accountId;
   let delegation = [];
   if (triage.bottleneck.active && Array.isArray(parts.teamLoads)) {
-    const assigneeId = fields.assignee && fields.assignee.accountId;
+    const seen = new Set();
     delegation = parts.teamLoads
-      .filter((m) => m.accountId && m.accountId !== assigneeId)
+      .filter(
+        (m) =>
+          m &&
+          m.accountId &&
+          m.accountId !== assigneeId &&
+          typeof m.name === 'string' &&
+          m.name.trim() !== '' &&
+          Number.isFinite(m.openCount) &&
+          m.openCount >= 0 &&
+          !seen.has(m.accountId) &&
+          seen.add(m.accountId),
+      )
       .slice()
       .sort((a, b) => a.openCount - b.openCount)
       .slice(0, 2)
       .map((m) => ({ name: m.name, accountId: m.accountId, openCount: m.openCount }));
   }
+  let reassignReason = null;
+  if (delegation.length === 0) {
+    if (!assigneeId) {
+      reassignReason =
+        'Reassign unavailable: this issue has no current owner, so there is no bottleneck to delegate from.';
+    } else if (!triage.bottleneck.active) {
+      reassignReason =
+        assigneeOpenCount === null
+          ? 'Reassign unavailable: the owner workload could not be read, so no delegation candidates were probed.'
+          : `Reassign unavailable: the owner is not flagged as a bottleneck (${assigneeOpenCount} open items, threshold ${triage.bottleneck.threshold}), so no delegation candidates were probed.`;
+    } else if (!Array.isArray(parts.teamLoads)) {
+      reassignReason =
+        'Reassign unavailable: teammate workloads could not be read, so no delegation candidate can be named honestly.';
+    } else {
+      reassignReason =
+        'Reassign unavailable: no teammate other than the current owner was found with a readable workload (single-user team or site).';
+    }
+  }
+  const reassign = {
+    available: delegation.length > 0,
+    candidates: delegation,
+    reason: reassignReason,
+  };
 
   const sources = {
     jira: parts.issueError
@@ -152,6 +193,7 @@ function assembleContext(parts) {
     },
     triage,
     delegation,
+    reassign,
     goals: goals.map((g) => ({ name: g.name, url: g.url || null })),
     people: {
       teams: teams.map((t) => ({ id: t.id, name: t.displayName })),

@@ -128,6 +128,19 @@ export default function App() {
   if (!bundle) return <div className="panel">Loading context…</div>;
 
   const { issue, triage, delegation, goals, people, related, graphContext, notes } = bundle;
+  // Reassign is offered only for a real candidate other than the current
+  // owner/bottleneck; otherwise the panel states why it is unavailable
+  // instead of silently omitting the button.
+  const reassignCandidates =
+    bundle.reassign && Array.isArray(bundle.reassign.candidates)
+      ? bundle.reassign.candidates
+      : delegation;
+  const reassignReason =
+    bundle.reassign && bundle.reassign.reason
+      ? bundle.reassign.reason
+      : reassignCandidates.length === 0
+        ? 'Reassign unavailable: no delegation candidate other than the current owner was found.'
+        : null;
   const canEdit = Boolean(perms && perms.EDIT_ISSUES === true);
   const canAssign = Boolean(perms && perms.ASSIGN_ISSUES === true);
   const suggested = nextPriority(issue.priority);
@@ -221,7 +234,7 @@ export default function App() {
           >
             Apply priority: {suggested}
           </button>
-          {delegation.map((d) => (
+          {reassignCandidates.map((d) => (
             <button
               key={d.accountId}
               type="button"
@@ -255,6 +268,12 @@ export default function App() {
             </button>
           )}
         </div>
+        {reassignCandidates.length === 0 && reassignReason && (
+          <p className="perm-note">{reassignReason}</p>
+        )}
+        {reassignCandidates.length > 0 && !canAssign && (
+          <p className="perm-note">Reassign is disabled: ASSIGN_ISSUES permission missing.</p>
+        )}
         {!canEdit && <p className="perm-note">Write actions are disabled: EDIT_ISSUES permission missing.</p>}
         {actionResult && <p className="action-result">{actionResult}</p>}
 

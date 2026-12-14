@@ -49,14 +49,20 @@ launch"* — and read the panel top to bottom. You should see:
 - A **Bottleneck** notice: the owner carries 12 seeded open items
   (threshold 10). Delegation candidates appear when the owner belongs
   to an Atlassian team whose members' loads can be read; on a
-  single-user site the flag shows without candidates, and says so by
-  omission rather than inventing people.
+  single-user site the flag shows without candidates and the panel
+  states explicitly why Reassign is unavailable (no teammate other
+  than the current owner) rather than inventing people.
 
 ## Step 4 — Confirmed write actions (≈1 minute)
 
-Click **Apply priority** (or **Reassign to …**). Nothing is written yet:
-a confirmation appears first. Confirm, and the change is made in Jira —
-after the app re-checks your permissions. If you lack `EDIT_ISSUES` or
+Click **Apply priority** or **Add label triage-reviewed** — both are
+proven confirmed writes on our site. **Reassign to …** appears only
+when a real delegation candidate other than the current owner exists;
+if none exists, the panel prints the reason Reassign is unavailable
+instead of omitting it silently (its live write is not yet proven on
+our single-assignee test site). Nothing is written yet: a confirmation
+appears first. Confirm, and the change is made in Jira — after the app
+re-checks your permissions. If you lack `EDIT_ISSUES` or
 `ASSIGN_ISSUES`, the buttons are disabled with the reason shown instead
 of failing silently.
 
@@ -79,7 +85,9 @@ three surfaces.
   Context Triage. Ask it for a priority briefing.
 - **Third-party client (optional):** as site admin, enable the tools
   under Admin → Apps → Sites → *your site* → Connected apps → Context
-  Triage → Tools, then connect your MCP client to
+  Triage → Tools (on our site this exposure already shows **Enabled**;
+  an end-to-end third-party invocation is still being verified by us
+  and is not claimed as proven), then connect your MCP client to
   `https://mcp.atlassian.com/forge/<appId>` and hand it `skill.md` from
   the repository.
 

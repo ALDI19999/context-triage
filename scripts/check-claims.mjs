@@ -75,6 +75,44 @@ for (const [label, points] of weightRows) {
   if (!row.test(readme)) failures.push(`README weights table row "${label}" does not show +${points}`);
 }
 
+
+// 5. MCP honesty guard (13 Dec): manifest rovo:mcp tools must equal agent
+// actions, and README must not claim a live/reachable MCP call while the
+// Status section says it is not yet verified.
+const manifest = readFileSync(`${root}manifest.yml`, 'utf8');
+const listAfter = (marker) => {
+  const seg = manifest.split(marker)[1] || '';
+  const block = seg.split(/\n  [a-z]/)[0];
+  return [...block.matchAll(/^\s+- ([a-z-]+)$/gm)].map((m) => m[1]).filter((x) => x.includes('-'));
+};
+const agentActions = listAfter('actions:');
+const mcpTools = listAfter('tools:');
+if (JSON.stringify(agentActions) !== JSON.stringify(mcpTools) || mcpTools.length !== 5) {
+  failures.push(`rovo:mcp tools ${JSON.stringify(mcpTools)} != agent actions ${JSON.stringify(agentActions)} (expected same 5)`);
+}
+if (/not yet verified/i.test(readme) && /reachable at `https:\/\/mcp\.atlassian\.com/.test(readme)) {
+  failures.push('README claims MCP reachable while Status says live MCP call not yet verified');
+}
+
+// 6. Evidence-boundary guard (14 Dec): exposure Enabled and Add label /
+// Apply priority are proven; MCP invocation end-to-end and a confirmed
+// Reassign write are not. README must keep both boundaries explicit.
+if (!/MCP tools exposure is Enabled/i.test(readme)) {
+  failures.push('README Status must state the proven MCP tools exposure (Enabled)');
+}
+if (!/end-to-end MCP invocation[^.]*not yet verified/i.test(readme)) {
+  failures.push('README Status must state MCP invocation end-to-end is not yet verified');
+}
+if (/MCP invocation (is )?(proven|verified live)/i.test(readme)) {
+  failures.push('README claims MCP invocation proven while evidence is exposure-only');
+}
+if (!/confirmed \*\*Reassign\*\* write \(on the test site/i.test(readme)) {
+  failures.push('README Status must keep Reassign write in the not-yet-verified list');
+}
+if (/Reassign (write )?(is )?(proven|verified)/i.test(readme)) {
+  failures.push('README claims Reassign write proven while no candidate existed on the test site');
+}
+
 if (failures.length > 0) {
   console.error('check:claims FAILED');
   for (const f of failures) console.error(` - ${f}`);

@@ -1,9 +1,11 @@
-# Context Triage — Devpost write-up (final pending MCP + install link)
+# Context Triage — Devpost write-up (final pending MCP invocation + video)
 
-> Panel 70/100, confirmed write and Rovo agent verified on screen
-> 12 Dec 2026 (BUKTI-LIVE-12DES.md); MCP live call still pending —
-> upgrade the MCP sentence only after that proof. Numbers checked; `npm run check:claims` in the repo
-> re-verifies the test count against the suite.
+> Panel 70/100, Apply priority + Add label confirmed writes and Rovo
+> agent verified on screen (12–14 Dec 2026); installation link active
+> and MCP tools exposure Enabled 14 Dec, but MCP invocation end-to-end
+> and a confirmed Reassign write are NOT yet proven — do not upgrade
+> those sentences until that proof exists. Numbers checked;
+> `npm run check:claims` in the repo re-verifies the test count.
 > Target length: 900–1,200 words (2025 winners' median was 741; the
 > Business Teams winner ran about 1,100).
 
@@ -43,9 +45,15 @@ every issue, live:
    passes ten open items, a separate **Bottleneck Flag** appears: it
    never lowers the urgency (urgent work stays urgent), it recommends
    delegation — and names the two lightest teammates who could take it.
-4. **What happens next?** A human clicks Apply priority or Reassign,
-   confirms, and only then does the app write — after re-checking that
-   person's Jira permissions. Propose-then-confirm, always.
+4. **What happens next?** A human clicks Apply priority or Add label
+   — or Reassign, offered only when a real delegation candidate other
+   than the owner exists; when none exists the panel says why instead
+   of silently omitting it — confirms, and only then does the app
+   write, after re-checking that person's Jira permissions.
+   Propose-then-confirm, always. Apply priority and Add label are
+   proven writes on our site; Reassign is implemented and unit-tested
+   but its live write is not yet proven (our test site had no second
+   assignee to delegate to).
 
 The same engine answers in **Rovo Chat**: asked only "How urgent is
 MSD-19 and why? Who is involved, and is the owner overloaded?", the
@@ -53,8 +61,11 @@ Context Triage agent returned score 70, the same reasons, the same
 12-vs-10 bottleneck and the same delegation candidates as the panel —
 from live data, nothing pasted in. The same five read-only tools are
 also declared as an **MCP server** (`rovo:mcp`, documented in
-`skill.md`) so other agents consume identical triage. One engine,
-three surfaces, zero disagreement between them.
+`skill.md`) so other agents consume identical triage; the tools
+exposure is Enabled in Connected apps on our site, while an
+end-to-end invocation from a third-party MCP client is still being
+verified and is not claimed here. One engine, three surfaces, zero
+disagreement between them.
 
 Judges never face an empty app: a one-click seeder in the panel
 rebuilds the complete demo scenario — ten cross-functional issues plus nine
@@ -68,7 +79,7 @@ Forge throughout: a Custom UI (React) issue panel, a resolver and five
 read-only actions shared verbatim between the Rovo agent and the
 `rovo:mcp` module, and curated Teamwork Graph queries for goals, teams,
 comments and workloads. The scoring engine is a pure function with
-49 automated tests that run offline; a `check:claims` script
+54 automated tests that run offline; a `check:claims` script
 fails the build if any number in the README drifts from the code.
 
 Two engineering choices are deliberate. First, **honesty as a data

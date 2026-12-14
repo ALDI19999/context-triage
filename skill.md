@@ -40,5 +40,7 @@ through human-confirmed buttons in the app's Jira panel.
 - Never present an empty result as "nothing exists": if a tool reports a
   source could not be read, say the answer may be incomplete.
 - The bottleneck flag never lowers an issue's urgency score. Report both.
+- If `reassign.available` is false, report `reassign.reason` verbatim;
+  never invent a delegation candidate other than the returned ones.
 - All data is permission-filtered for the calling user (`asUser` reads);
   the tools return nothing the caller could not already see in Jira.
