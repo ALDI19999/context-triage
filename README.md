@@ -16,7 +16,7 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **58 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **66 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
 | Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo + MCP), with workload-aware delegation and human-confirmed writes. Panel, confirmed write action, and workload-aware delegation ship together in one workflow, not as a roadmap. |
@@ -34,12 +34,17 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 3. If the owner carries more than 10 open items, a **Bottleneck Flag**
    appears (it never lowers the urgency) with the two lightest teammates
    as delegation candidates.
-4. A person clicks **Apply priority**, **Add label**, or — only when a
-   real delegation candidate other than the owner exists —
-   **Reassign to …**, confirms, and only then does the app write to
-   Jira, after re-checking that person's Jira permissions. When no
-   candidate exists the panel states why Reassign is unavailable
-   instead of silently omitting it.
+4. A person clicks a write action only when the recommendation calls
+   for it: **Apply priority** when the score level recommends a higher
+   priority than the issue already has (otherwise the panel shows
+   **Keep priority** with the reason), **Add label** only when
+   `triage-reviewed` is not already present (otherwise it shows the
+   label as already present), or — only when a real delegation
+   candidate other than the owner exists — **Reassign to …**. They
+   confirm, and only then does the app write to Jira, after
+   re-checking that person's Jira permissions. When no candidate
+   exists the panel states why Reassign is unavailable instead of
+   silently omitting it.
 5. The same answers are available in **Rovo Chat** ("How urgent is this
    request and why?") and the same five read-only tools are declared as an MCP
    server (`rovo:mcp` + `skill.md`) for other agents.
@@ -105,7 +110,7 @@ surfaces. The Jira panel works on any site, with or without Rovo.
 ## Development
 
 ```bash
-npm test            # 58 offline tests: scoring engine + BIZOPS smoke tests
+npm test            # 66 offline tests: scoring engine + BIZOPS smoke tests
 npm run check:claims  # re-verify README numbers against the code
 ```
 

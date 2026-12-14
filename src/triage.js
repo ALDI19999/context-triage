@@ -147,7 +147,7 @@ function scoreIssue(input) {
     threshold: BOTTLENECK_THRESHOLD,
     recommendation:
       openCount !== null && openCount > BOTTLENECK_THRESHOLD
-        ? 'Keep the priority — delegate to a lighter teammate instead'
+        ? 'Delegate to a lighter teammate instead of relying on the overloaded owner'
         : null,
   };
 

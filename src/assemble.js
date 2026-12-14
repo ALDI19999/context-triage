@@ -18,6 +18,7 @@
  */
 
 const { scoreIssue } = require('./triage');
+const { recommendPriority, labelAction, normalizeLabels } = require('./actions');
 const { isDoneWorkItem } = require('./twg-queries');
 
 const GRAPH_SCOPES = [
@@ -146,6 +147,21 @@ function assembleContext(parts) {
     reason: reassignReason,
   };
 
+  // Honest write actions (15 Dec, KAN-22): the panel offers Apply
+  // priority only when the score level recommends a higher standard
+  // priority than the issue already has, and Add label only when
+  // `triage-reviewed` is not already present. Both decisions are made
+  // here, in the single bundle, so panel/agent/MCP cannot disagree.
+  const labels = normalizeLabels(fields.labels);
+  const actions = {
+    priority: recommendPriority({
+      currentPriority: (fields.priority && fields.priority.name) || '',
+      level: triage.level,
+      score: triage.score,
+    }),
+    label: labelAction(labels),
+  };
+
   const sources = {
     jira: parts.issueError
       ? { status: 'unreadable', reason: parts.issueError }
@@ -182,6 +198,7 @@ function assembleContext(parts) {
       summary: fields.summary || '',
       status: (fields.status && fields.status.name) || '',
       priority: (fields.priority && fields.priority.name) || '',
+      labels,
       duedate: fields.duedate || null,
       webUrl: parts.webUrl || null,
       assignee: fields.assignee
@@ -192,6 +209,7 @@ function assembleContext(parts) {
         : null,
     },
     triage,
+    actions,
     delegation,
     reassign,
     goals: goals.map((g) => ({ name: g.name, url: g.url || null })),

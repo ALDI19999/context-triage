@@ -191,6 +191,7 @@ exports.suggestPriority = async (payload) => {
   return {
     issue: bundle.issue,
     triage: bundle.triage,
+    actions: bundle.actions,
     delegation: bundle.delegation,
     reassign: bundle.reassign,
     notes: bundle.notes,

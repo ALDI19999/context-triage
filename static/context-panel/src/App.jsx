@@ -10,14 +10,6 @@ import { invoke, view, rovo } from '@forge/bridge';
  * shown as unreadable — never as empty (D26).
  */
 
-const PRIORITY_LADDER = ['Lowest', 'Low', 'Medium', 'High', 'Highest'];
-
-function nextPriority(current) {
-  const i = PRIORITY_LADDER.indexOf(current);
-  if (i < 0) return 'High';
-  return PRIORITY_LADDER[Math.min(i + 1, PRIORITY_LADDER.length - 1)];
-}
-
 function SourcePill({ label, source }) {
   if (!source) return null;
   const symbol = source.status === 'read' ? '✓' : source.status === 'empty' ? '○' : '✗';
@@ -159,7 +151,30 @@ export default function App() {
   const canAssign = Boolean(perms && perms.ASSIGN_ISSUES === true);
   const editMissing = Boolean(perms && perms.EDIT_ISSUES === false);
   const assignMissing = Boolean(perms && perms.ASSIGN_ISSUES === false);
-  const suggested = nextPriority(issue.priority);
+  // Write actions come from the bundle's honest recommendation state:
+  // Apply priority only when the score recommends a higher priority
+  // than the issue already has; Add label only when the label is not
+  // already present. Missing action state (version skew) offers no
+  // write rather than guessing.
+  const priorityAction =
+    bundle.actions && bundle.actions.priority
+      ? bundle.actions.priority
+      : {
+          current: issue.priority || null,
+          recommended: null,
+          shouldApply: false,
+          reason: 'Priority recommendation unavailable — no priority change is offered.',
+        };
+  const labelAction =
+    bundle.actions && bundle.actions.label
+      ? bundle.actions.label
+      : {
+          label: 'triage-reviewed',
+          present: false,
+          shouldApply: false,
+          reason: 'Label state unavailable — no label change is offered.',
+        };
+  const hasEditAction = Boolean(priorityAction.shouldApply || labelAction.shouldApply);
 
   return (
     <div className="panel">
@@ -237,19 +252,25 @@ export default function App() {
         )}
 
         <div className="actions">
-          <button
-            type="button"
-            disabled={!canEdit}
-            title={canEdit ? '' : permsChecking ? 'Checking write permissions…' : 'You do not have the EDIT_ISSUES permission on this issue'}
-            onClick={() =>
-              setPendingAction({
-                label: `Set priority of ${issue.key} to ${suggested}`,
-                payload: { action: 'setPriority', priorityName: suggested },
-              })
-            }
-          >
-            Apply priority: {suggested}
-          </button>
+          {priorityAction.shouldApply ? (
+            <button
+              type="button"
+              disabled={!canEdit}
+              title={canEdit ? '' : permsChecking ? 'Checking write permissions…' : 'You do not have the EDIT_ISSUES permission on this issue'}
+              onClick={() =>
+                setPendingAction({
+                  label: `Set priority of ${issue.key} to ${priorityAction.recommended}`,
+                  payload: { action: 'setPriority', priorityName: priorityAction.recommended },
+                })
+              }
+            >
+              Apply priority: {priorityAction.recommended}
+            </button>
+          ) : (
+            <button type="button" disabled title={priorityAction.reason}>
+              Keep priority{priorityAction.current ? `: ${priorityAction.current}` : ''}
+            </button>
+          )}
           {reassignCandidates.map((d) => (
             <button
               key={d.accountId}
@@ -266,31 +287,46 @@ export default function App() {
               Reassign to {d.name}
             </button>
           ))}
-          <button
-            type="button"
-            disabled={!canEdit}
-            onClick={() =>
-              setPendingAction({
-                label: `Add label "triage-reviewed" to ${issue.key}`,
-                payload: { action: 'addLabel', label: 'triage-reviewed' },
-              })
-            }
-          >
-            Add label triage-reviewed
-          </button>
+          {labelAction.shouldApply ? (
+            <button
+              type="button"
+              disabled={!canEdit}
+              title={canEdit ? '' : permsChecking ? 'Checking write permissions…' : 'You do not have the EDIT_ISSUES permission on this issue'}
+              onClick={() =>
+                setPendingAction({
+                  label: `Add label "${labelAction.label}" to ${issue.key}`,
+                  payload: { action: 'addLabel', label: labelAction.label },
+                })
+              }
+            >
+              Add label {labelAction.label}
+            </button>
+          ) : (
+            <button type="button" disabled title={labelAction.reason}>
+              {labelAction.present
+                ? `Label ${labelAction.label} already present`
+                : `Label ${labelAction.label} unavailable`}
+            </button>
+          )}
           {rovoEnabled && (
             <button type="button" onClick={askAgent}>
               Ask Context Triage
             </button>
           )}
         </div>
+        {!priorityAction.shouldApply && priorityAction.reason && (
+          <p className="perm-note">{priorityAction.reason}</p>
+        )}
+        {!labelAction.shouldApply && labelAction.reason && (
+          <p className="perm-note">{labelAction.reason}</p>
+        )}
         {reassignCandidates.length === 0 && reassignReason && (
           <p className="perm-note">{reassignReason}</p>
         )}
-        {permsChecking && (
+        {permsChecking && (hasEditAction || reassignCandidates.length > 0) && (
           <p className="perm-note">Checking write permissions…</p>
         )}
-        {!permsChecking && permError && (
+        {!permsChecking && permError && (hasEditAction || reassignCandidates.length > 0) && (
           <p className="perm-note">
             Write actions are disabled: permissions could not be read ({permError}).
           </p>
@@ -298,7 +334,7 @@ export default function App() {
         {reassignCandidates.length > 0 && assignMissing && (
           <p className="perm-note">Reassign is disabled: ASSIGN_ISSUES permission missing.</p>
         )}
-        {editMissing && (
+        {hasEditAction && editMissing && (
           <p className="perm-note">Write actions are disabled: EDIT_ISSUES permission missing.</p>
         )}
         {actionResult && <p className="action-result">{actionResult}</p>}

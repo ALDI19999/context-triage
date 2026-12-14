@@ -55,8 +55,13 @@ launch"* — and read the panel top to bottom. You should see:
 
 ## Step 4 — Confirmed write actions (≈1 minute)
 
-Click **Apply priority** or **Add label triage-reviewed** — both are
-proven confirmed writes on our site. **Reassign to …** appears only
+On the hero (70/100 High, priority Medium) click **Apply priority:
+High** or **Add label triage-reviewed** — both are proven confirmed
+writes on our site. The panel offers each write only when it is
+actually recommended: an issue already at its recommended priority
+shows **Keep priority** with the reason instead of an Apply button,
+and an issue already carrying `triage-reviewed` shows the label as
+already present instead of offering a duplicate write. **Reassign to …** appears only
 when a real delegation candidate other than the current owner exists;
 if none exists, the panel prints the reason Reassign is unavailable
 instead of omitting it silently (its live write is not yet proven on
