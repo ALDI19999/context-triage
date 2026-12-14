@@ -15,6 +15,7 @@
 const forgeApi = require('@forge/api');
 const api = forgeApi.default || forgeApi;
 const { route } = forgeApi;
+const { parseMyPermissions } = require('./permissions');
 
 const ISSUE_FIELDS =
   'summary,status,priority,duedate,assignee,reporter,issuelinks,project,labels';
@@ -57,17 +58,13 @@ async function findUsers(query) {
  * (BEDAH-GITHUB.md D34). Returns a map permission -> boolean.
  */
 async function myPermissions(issueKey, permissions) {
+  const query = new URLSearchParams({ issueKey, permissions });
   const res = await (await asUser()).requestJira(
-    route`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=${permissions}`,
+    route`/rest/api/3/mypermissions?${query}`,
     { headers: { Accept: 'application/json' } },
   );
   if (!res.ok) throw new Error(`Jira mypermissions failed: HTTP ${res.status}`);
-  const body = await res.json();
-  const out = {};
-  for (const [name, entry] of Object.entries(body.permissions || {})) {
-    out[name] = Boolean(entry && entry.havePermission);
-  }
-  return out;
+  return parseMyPermissions(await res.json(), permissions);
 }
 
 async function setPriority(issueKey, priorityName) {

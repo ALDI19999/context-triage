@@ -113,6 +113,16 @@ if (/Reassign (write )?(is )?(proven|verified)/i.test(readme)) {
   failures.push('README claims Reassign write proven while no candidate existed on the test site');
 }
 
+// 7. KAN-22 score honesty guard (15 Dec): 43/100 was the score when the
+// Add label write was proven on 14 Dec; the issue re-scored 0/100 Low on
+// 15 Dec. README must not present 43 as the current score.
+if (/KAN-22, 43\/100/.test(readme)) {
+  failures.push('README presents KAN-22 43/100 as current; it re-scored 0/100 Low on 15 Dec');
+}
+if (!/0\/100 Low on 15 Dec/.test(readme)) {
+  failures.push('README Status must record the KAN-22 0/100 Low re-score on 15 Dec');
+}
+
 if (failures.length > 0) {
   console.error('check:claims FAILED');
   for (const f of failures) console.error(` - ${f}`);

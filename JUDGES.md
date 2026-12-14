@@ -62,9 +62,10 @@ if none exists, the panel prints the reason Reassign is unavailable
 instead of omitting it silently (its live write is not yet proven on
 our single-assignee test site). Nothing is written yet: a confirmation
 appears first. Confirm, and the change is made in Jira — after the app
-re-checks your permissions. If you lack `EDIT_ISSUES` or
-`ASSIGN_ISSUES`, the buttons are disabled with the reason shown instead
-of failing silently.
+re-checks your permissions. While that check is running the panel says
+"Checking write permissions…"; only a completed check that returns
+false is reported as `EDIT_ISSUES`/`ASSIGN_ISSUES` missing, with the
+buttons disabled and the reason shown instead of failing silently.
 
 ## Step 5 — Rovo agent (≈2 minutes)
 

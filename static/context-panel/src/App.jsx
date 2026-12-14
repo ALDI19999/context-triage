@@ -38,6 +38,7 @@ export default function App() {
   const [issueKey, setIssueKey] = useState(null);
   const [bundle, setBundle] = useState(null);
   const [perms, setPerms] = useState(null);
+  const [permError, setPermError] = useState(null);
   const [error, setError] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [actionResult, setActionResult] = useState(null);
@@ -48,13 +49,25 @@ export default function App() {
   const [seeding, setSeeding] = useState(false);
 
   const load = useCallback(async (key) => {
+    setPerms(null);
+    setPermError(null);
     try {
       const data = await invoke('getIssueContext', { issueKey: key });
       setBundle(data);
-      const p = await invoke('getWritePermissions', { issueKey: key });
-      setPerms(p);
     } catch (e) {
       setError(String((e && e.message) || e));
+      return;
+    }
+    // Permission state is tri-state: null = still checking, {} = check
+    // failed/unreadable, {EDIT_ISSUES:false} = checked and missing.
+    // A failed permission check must not hide the loaded context, and
+    // "still checking" must never be reported as "permission missing".
+    try {
+      const p = await invoke('getWritePermissions', { issueKey: key });
+      setPerms(p || {});
+    } catch (e) {
+      setPerms({});
+      setPermError(String((e && e.message) || e));
     }
   }, []);
 
@@ -141,8 +154,11 @@ export default function App() {
       : reassignCandidates.length === 0
         ? 'Reassign unavailable: no delegation candidate other than the current owner was found.'
         : null;
+  const permsChecking = perms === null;
   const canEdit = Boolean(perms && perms.EDIT_ISSUES === true);
   const canAssign = Boolean(perms && perms.ASSIGN_ISSUES === true);
+  const editMissing = Boolean(perms && perms.EDIT_ISSUES === false);
+  const assignMissing = Boolean(perms && perms.ASSIGN_ISSUES === false);
   const suggested = nextPriority(issue.priority);
 
   return (
@@ -224,7 +240,7 @@ export default function App() {
           <button
             type="button"
             disabled={!canEdit}
-            title={canEdit ? '' : 'You do not have the EDIT_ISSUES permission on this issue'}
+            title={canEdit ? '' : permsChecking ? 'Checking write permissions…' : 'You do not have the EDIT_ISSUES permission on this issue'}
             onClick={() =>
               setPendingAction({
                 label: `Set priority of ${issue.key} to ${suggested}`,
@@ -239,7 +255,7 @@ export default function App() {
               key={d.accountId}
               type="button"
               disabled={!canAssign}
-              title={canAssign ? '' : 'You do not have the ASSIGN_ISSUES permission on this issue'}
+              title={canAssign ? '' : permsChecking ? 'Checking write permissions…' : 'You do not have the ASSIGN_ISSUES permission on this issue'}
               onClick={() =>
                 setPendingAction({
                   label: `Reassign ${issue.key} to ${d.name} (${d.openCount} open items)`,
@@ -271,10 +287,20 @@ export default function App() {
         {reassignCandidates.length === 0 && reassignReason && (
           <p className="perm-note">{reassignReason}</p>
         )}
-        {reassignCandidates.length > 0 && !canAssign && (
+        {permsChecking && (
+          <p className="perm-note">Checking write permissions…</p>
+        )}
+        {!permsChecking && permError && (
+          <p className="perm-note">
+            Write actions are disabled: permissions could not be read ({permError}).
+          </p>
+        )}
+        {reassignCandidates.length > 0 && assignMissing && (
           <p className="perm-note">Reassign is disabled: ASSIGN_ISSUES permission missing.</p>
         )}
-        {!canEdit && <p className="perm-note">Write actions are disabled: EDIT_ISSUES permission missing.</p>}
+        {editMissing && (
+          <p className="perm-note">Write actions are disabled: EDIT_ISSUES permission missing.</p>
+        )}
         {actionResult && <p className="action-result">{actionResult}</p>}
 
         {pendingAction && (
