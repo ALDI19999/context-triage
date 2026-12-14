@@ -231,7 +231,17 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
     const blockedKeys = ISSUES.filter((spec) => spec.blockedByHero)
       .map((spec) => keyBySummary.get(spec.summary))
       .filter(Boolean);
-    const checklist = [];
+    const checklist = [
+      `Found ${existing.length} of 19 seeded issue(s) in ${projectKey}. Re-running Seed only verifies/repairs the hero Blocks links — it does not top up a partial seed, reset due dates/priorities, or undo write actions you already applied.`,
+    ];
+    if (existing.length < 19) {
+      checklist.push(
+        'Partial seed: fewer than 19 demo issues exist, so the Bottleneck Flag (12 owner items) may not reproduce. Delete the bizops-seed issues and seed again for the full scenario.',
+      );
+    }
+    if (!heroKey) {
+      checklist.push('Hero issue not found among the seeded issues — the 70/100 hero cannot be verified; delete the bizops-seed issues and seed again.');
+    }
     let linkCheck = null;
     if (heroKey && blockedKeys.length > 0) {
       try {
@@ -347,7 +357,7 @@ async function seedBizops(requestedProjectKey, fallbackProjectKey) {
       heroLinkCheck && heroLinkCheck.missing.length === 0
         ? `Open ${heroKey}: hero Blocks links verified (${heroLinkCheck.present.join(', ')}) — expect 70/100 High (overdue + blocks 2) and a Bottleneck flag (owner carries 12 seeded open items)`
         : `Open ${heroKey}: WARNING hero Blocks links not verified — score may be 40/100 Medium (overdue only), not 70; re-run Seed to repair`,
-      `Link ${heroKey} to the "Q4 Revenue Launch" goal in Atlas (Goals -> link work) to reach 90; a second commenter within 7 days reaches 100`,
+      `Optional: create a "Q4 Revenue Launch" goal in Atlas if it does not exist yet (the seeder cannot create Goals), link ${heroKey} to it (Goals -> link work) to reach 90; a second commenter within 7 days reaches 100`,
     );
   }
   if (failures.length > 0) {

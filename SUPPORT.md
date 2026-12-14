@@ -21,8 +21,9 @@ reasons, and issue structure are enough to debug almost everything.
 
 - **The panel says the score is Medium but the issue feels urgent.**
   The score is deterministic and its weights are published in the
-  README. If a signal is missing (no due date, no Blocks links), the
-  panel says so explicitly instead of guessing.
+  README and in the panel ("How this score is calculated"). A missing
+  due date is labelled on the issue header; unreadable graph sources
+  are labelled unreadable with the reason instead of guessed.
 - **The Rovo agent does not appear on my site.** The agent needs Rovo
   enabled on the site. On a site where the app was installed before
   Rovo was activated, reinstalling the app re-registers the agent

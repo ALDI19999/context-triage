@@ -34,7 +34,7 @@ every issue, live:
 
 1. **How urgent is this, exactly?** A deterministic Urgency & Business
    Impact score (0–100) computed from published signals — due date,
-   blockers, linked Atlassian Goals, cross-team discussion — with the
+   blockers, linked Atlassian Goals, recent discussion — with the
    reasons printed next to the number. No LLM in the scoring path, so
    the same issue always gets the same score, and anyone can audit why.
 2. **What does it connect to?** Issues it blocks and is blocked by, the
@@ -44,7 +44,10 @@ every issue, live:
    commenters, the owner's teams and open-work count. When the owner
    passes ten open items, a separate **Bottleneck Flag** appears: it
    never lowers the urgency (urgent work stays urgent), it recommends
-   delegation — and names the two lightest teammates who could take it.
+   delegation — and, when the owner has readable teammates, names up to
+   two lightest among those probed (at most six) who could take it; on
+   a single-user site it says why no candidate exists instead of
+   inventing one.
 4. **What happens next?** A human clicks Apply priority or Add label
    — or Reassign, offered only when a real delegation candidate other
    than the owner exists; when none exists the panel says why instead
@@ -64,8 +67,9 @@ also declared as an **MCP server** (`rovo:mcp`, documented in
 `skill.md`) so other agents consume identical triage; the tools
 exposure is Enabled in Connected apps on our site, while an
 end-to-end invocation from a third-party MCP client is still being
-verified and is not claimed here. One engine, three surfaces, zero
-disagreement between them.
+verified and is not claimed here. One engine behind the panel and the
+agent (same bundle, same score, verified live); the MCP tools declare
+the same handlers.
 
 Judges never face an empty app: a one-click seeder in the panel
 rebuilds the complete demo scenario — ten cross-functional issues plus nine
@@ -79,8 +83,10 @@ Forge throughout: a Custom UI (React) issue panel, a resolver and five
 read-only actions shared verbatim between the Rovo agent and the
 `rovo:mcp` module, and curated Teamwork Graph queries for goals, teams,
 comments and workloads. The scoring engine is a pure function with
-66 automated tests that run offline; a `check:claims` script
-fails the build if any number in the README drifts from the code.
+73 automated tests that run offline; a `check:claims` script
+fails if the test count, scoring weights, seed arithmetic or evidence
+boundaries in the submission documents drift from the code. Live-site
+numbers are dated screen observations, not script-verified.
 
 Two engineering choices are deliberate. First, **honesty as a data
 model**: every source is labelled read, genuinely empty, or unreadable
@@ -112,10 +118,13 @@ one page each, and only when a bottleneck is actually suspected.
 - A triage decision a manager can defend in the room: score, reasons,
   and the delegation maths all on one screen, reproducible by anyone.
 - What chat-only triage tools list as future work — an in-issue panel,
-  a confirmed write action, workload-aware ranking — shipped in one
-  app, in this sprint, by a solo builder.
-- A demo a judge can recreate from scratch in about a minute and get
-  the same numbers as the video.
+  confirmed priority/label writes, workload-aware delegation ranking —
+  shipped in one app, in this sprint, by a solo builder. (The Reassign
+  write is implemented; its live proof still needs a site with a real
+  second assignee.)
+- A demo a judge can recreate from scratch in about a minute — hero
+  70/100 High and the bottleneck out of the box, with the goal link
+  (90) as the one manual Atlas step the seeder cannot do.
 
 ## What we learned
 

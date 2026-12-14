@@ -30,9 +30,12 @@
 - [ ] Write-up from `WRITEUP-DRAFT.md`, final numbers filled
 - [ ] Testing instructions in the Devpost form, including the sentence:
       "Requires Atlassian Cloud site with Rovo enabled" (D26)
-- [ ] FSRT scan + `npm audit` clean, recorded in README (D32)
+- [ ] FSRT scan recorded (D32) — not yet run
+- [x] `npm audit` in CI on every push; panel 0 vulnerabilities after the
+      12 Dec fix, root 7 moderate transitive Forge SDK advisories
+      recorded in README (not "clean" — do not claim clean)
 
-## Open blockers (status 14 Dec 2026)
+## Open blockers (status 15 Dec 2026)
 
 - [x] Atlassian developer site exists (context-triage.atlassian.net);
       Forge secrets live in GitHub Secrets (never in chat)
@@ -41,7 +44,35 @@
 - [x] Rovo agent verified on Forge demo site; trial site stayed 0 agents
       (trial cancels 24 Dec); [x] MCP exposure Enabled 14 Dec;
       [ ] MCP invocation end-to-end
-- [x] Production deploy (12 Dec v2.1.0, CI run 48854867135)
+- [x] Production deploy live (installed version 2.13.0 in Connected apps,
+      14 Dec; CI #25 green per 15 Dec check — re-verify run id before submit)
 - [x] Distribution → **Sharing** installation link active (14 Dec)
 - [ ] Clean-site install-swap test with the installation link
-- [ ] Video, FSRT/npm audit, Devpost submit (target 21 Dec)
+- [ ] Video, FSRT scan, Devpost submit (target 21 Dec)
+- [x] Evidence-honesty audit 15 Dec: scope ledger not-attempted state,
+      all-signal reasons, Done-category scoring, seed-repair checklist
+      shown in panel, cross-document claim guards in check:claims
+      (73 tests) — production redeploy of this commit still required
+      before it is judge-visible
+
+## Field kill-tests before freeze (18 Dec) — synthetic green is not proof
+
+Run in this order; a failure cuts the matching claim, not the test:
+
+- [ ] K1 Clean-site install-swap: installation link on a site outside our
+      org → panel appears on an issue. Fail = cut judge-install claims.
+- [ ] K2 Seeder on that clean site (no BIZOPS project pre-created):
+      19 issues, checklist hero links verified, hero 70/100 High,
+      bottleneck fires after graph indexing. Fail = fix seeder/JUDGES.md
+      numbers before freeze.
+- [ ] K3 Write actions on the seeded hero: Apply priority Medium→High
+      and Add label, both persisted after reload. Fail = cut write claims.
+- [ ] K4 Reassign with a real second assignee/teammate: candidate named,
+      confirm, assignee changed after reload. Fail = Reassign stays
+      unproven in every document.
+- [ ] K5 MCP invocation from a third-party client (not just exposure
+      Enabled): list tools + call suggest-priority on the hero, score
+      matches panel. Fail = MCP bonus claim stays exposure-only.
+- [ ] K6 Rovo agent on the clean site answers hero score/reasons.
+      Fail = agent claim scoped to the Forge demo site only.
+- [ ] K7 FSRT scan recorded. Fail = security claim stays npm-audit-only.

@@ -50,6 +50,7 @@ function levelFor(score, isDone) {
  * @param {object} input
  * @param {string|null} input.duedate - Jira duedate (YYYY-MM-DD) or null.
  * @param {string} [input.statusName] - Jira status name, e.g. "In Progress".
+ * @param {string} [input.statusCategoryKey] - Jira statusCategory key; 'done' scores 0 even when the status name is custom (e.g. "Shipped").
  * @param {number} [input.blocksCount] - how many issues this issue blocks.
  * @param {string[]} [input.blockedByKeys] - keys of issues blocking this one.
  * @param {string[]} [input.goalNames] - names of linked Atlassian Goals.
@@ -71,7 +72,9 @@ function scoreIssue(input) {
     now = new Date(),
   } = input || {};
 
-  const isDone = DONE_STATUS_NAMES.has(String(statusName).trim().toLowerCase());
+  const isDone =
+    DONE_STATUS_NAMES.has(String(statusName).trim().toLowerCase()) ||
+    String(input.statusCategoryKey || '').trim().toLowerCase() === 'done';
 
   const scored = []; // {points, text}
   let dueInDays = null;
@@ -129,11 +132,11 @@ function scoreIssue(input) {
     : scored
         .slice()
         .sort((a, b) => b.points - a.points)
-        .slice(0, 3)
+        .slice(0, 4) // all four signal categories: every point stays explained
         .map((r) => r.text);
 
   if (!isDone && reasons.length === 0) {
-    reasons.push('No urgency signals — no due date, blockers, goals, or recent cross-team activity');
+    reasons.push('No urgency signals — no due date, blockers, goals, or recent discussion');
   }
 
   // Bottleneck Flag: separate from the score by design (see header).

@@ -118,12 +118,12 @@ async function twg(query, variables, operationName) {
  * Returns { items, coverage: { returned, truncated } } — coverage is shown
  * to judges ("showing 25 of 61") instead of being hidden (D26).
  */
-async function twgAll(field, query, variables, operationName) {
+async function twgAll(field, query, variables, operationName, fetchPage = twg) {
   const items = [];
   let after = undefined;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const data = await twg(query, { ...variables, first: PAGE_SIZE, after }, operationName);
+    const data = await fetchPage(query, { ...variables, first: PAGE_SIZE, after }, operationName);
     const result = data ? data[field] : undefined;
     if (Array.isArray(result)) {
       items.push(...result.map(normalizeNode));
@@ -133,10 +133,12 @@ async function twgAll(field, query, variables, operationName) {
     items.push(...nodes.filter(Boolean).map(normalizeNode));
     const pageInfo = (result && result.pageInfo) || {};
     if (!pageInfo.hasNextPage) break;
+    if (!pageInfo.endCursor) { truncated = true; break; } // cannot page further honestly
     after = pageInfo.endCursor;
     if (page === MAX_PAGES - 1) truncated = true;
   }
-  if (items.length >= PAGE_SIZE * MAX_PAGES) truncated = true;
+  // Exactly PAGE_SIZE*MAX_PAGES items with hasNextPage=false is complete,
+  // not truncated — only a claimed next page we did not fetch truncates.
   return { items, coverage: { returned: items.length, truncated } };
 }
 

@@ -5,8 +5,9 @@ When a request lands in Jira — a legal review, a launch approval, a finance
 sign-off — nobody can see what it connects to, who is overloaded, or what it
 is blocking. Context Triage puts the answer on the issue itself: a
 deterministic urgency score with reasons, the business goals at stake, the
-people and team capacity involved, and — when the owner is a bottleneck —
-a lighter teammate to delegate to, applied only after a human confirms.
+people and team capacity involved, and — when the owner is a bottleneck
+and a real teammate candidate exists — a lighter teammate to delegate
+to, applied only after a human confirms.
 
 Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 **Best app with Atlassian MCP** (primary), Best Teamwork Graph integration
@@ -16,11 +17,11 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding three surfaces — Jira panel, Rovo agent, MCP server — so they can never disagree. Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **66 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies every number on this page against the code. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **73 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
-| Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo + MCP), with workload-aware delegation and human-confirmed writes. Panel, confirmed write action, and workload-aware delegation ship together in one workflow, not as a roadmap. |
-| Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed delegation. |
+| Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo verified; MCP declared, invocation unproven), with workload-aware delegation candidates and human-confirmed writes. Panel, confirmed priority/label writes, and delegation ranking ship together in one workflow; the Reassign write itself is implemented but not yet proven live (see Status). |
+| Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed priority/label write, with delegation candidates when a real teammate exists. |
 | Bonus: Atlassian MCP | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), but an end-to-end MCP invocation from a third-party client is not yet verified (see Status), so exposure is proven, invocation is not claimed. |
 | Bonus: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
 
@@ -32,8 +33,10 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
    with its reasons, the goals impacted, the stakeholders, and the
    dependencies — assembled live from Jira + the Teamwork Graph.
 3. If the owner carries more than 10 open items, a **Bottleneck Flag**
-   appears (it never lowers the urgency) with the two lightest teammates
-   as delegation candidates.
+   appears (it never lowers the urgency) with up to two lightest
+   teammates among those probed (at most six) as delegation candidates
+   — only when the owner has readable teammates; otherwise the panel
+   states why no candidate exists.
 4. A person clicks a write action only when the recommendation calls
    for it: **Apply priority** when the score level recommends a higher
    priority than the issue already has (otherwise the panel shows
@@ -62,7 +65,7 @@ fails if this table and the code ever drift apart.
 | Due within 5 days | +15 |
 | Blocks another issue | +15 each (max +30) |
 | Linked to a business goal | +20 |
-| Cross-team discussion this week (2+ people) | +10 |
+| Discussion this week (2+ people) | +10 |
 
 Levels: **High ≥ 70**, Medium ≥ 40, Low < 40. Done issues score 0.
 The Bottleneck Flag is reported separately: an overloaded owner is an
@@ -73,9 +76,12 @@ execution risk, not a reason to call urgent work unimportant.
 The panel contains a **Seed demo data (BIZOPS)** button that creates the
 complete scenario from the demo video — 10 cross-functional issues plus 9
 owner-workload issues (19 total), a hero issue scoring 70/100 High out of
-the box (90 once linked to its goal), and an owner carrying 12 seeded open
-items so the Bottleneck Flag fires — idempotently. `JUDGES.md` walks
-through it with the exact numbers you should see.
+the box (90 only after a human creates/links a goal in Atlas — the
+seeder cannot create Goals, teams or demo people), and an owner carrying
+12 seeded open items so the Bottleneck Flag fires. Re-running the seeder
+only verifies/repairs the hero Blocks links; it does not top up a
+partial seed. `JUDGES.md` walks through it with the numbers you should
+see and the conditions they depend on.
 
 ## Testing instructions for judges
 
@@ -98,9 +104,11 @@ surfaces. The Jira panel works on any site, with or without Rovo.
 ## Honesty is a feature
 
 - Every data source in the panel is labelled **read**, **empty** (read —
-  genuinely nothing there), or **unreadable** (missing scope, rate limit,
-  timeout — with the reason). The app never presents "could not read" as
-  "nothing exists", and truncated lists report their coverage.
+  genuinely nothing there), **unreadable** (missing scope, rate limit,
+  timeout — with the reason), or **not attempted** (not needed on that
+  run, e.g. team members when there is no bottleneck). The app never
+  presents "could not read" or "not attempted" as "nothing exists" or
+  as a proven scope, and truncated lists report their coverage.
 - All reads run `asUser` and are permission-filtered: the app returns
   nothing the caller could not already see in Jira. Zero external egress —
   everything runs on Atlassian.
@@ -109,10 +117,21 @@ surfaces. The Jira panel works on any site, with or without Rovo.
 
 ## Development
 
+Requires Node >= 22.23.4 (see `engines` in `package.json`). From a clean
+clone, install first — `npm test` alone fails with `MODULE_NOT_FOUND`
+because the seeder tests load `@forge/api`:
+
 ```bash
-npm test            # 66 offline tests: scoring engine + BIZOPS smoke tests
-npm run check:claims  # re-verify README numbers against the code
+npm ci              # root dependencies (Forge SDK)
+npm test            # 73 offline tests: scoring engine + BIZOPS smoke + honesty regressions
+npm run check:claims  # re-verify document numbers/boundaries against the code
+cd static/context-panel && npm ci && npm run build   # panel bundle
 ```
+
+The offline tests use a synthetic fixture (`fixtures/bizops.json`,
+hero 100/100 with goal + discussion) — they prove the scoring/assembly
+logic, never live-site behaviour. Live claims are dated screen
+observations listed in `EVIDENCE.md`, with their proof level.
 
 Status (15 Dec 2026, verified on screen): the panel is live on a Jira
 site — seeded hero **70/100 High** ("Overdue", "Blocks 2 issues",

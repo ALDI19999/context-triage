@@ -179,14 +179,14 @@ test('being blocked produces a warning, not points', () => {
   assert.match(r.warnings[0], /Blocked by OPS-77/);
 });
 
-test('reasons are capped at 3 and ordered by points descending', () => {
+test('every scoring signal is explained in reasons, ordered by points descending', () => {
   const r = score({
     duedate: '2026-12-15', // +15
     blocksCount: 1, // +15
     goalNames: ['G'], // +20
     recentCommenterCount: 2, // +10
   });
-  assert.ok(r.reasons.length <= 3);
+  assert.equal(r.reasons.length, 4); // due + blocks + goal + discussion: no hidden points
   assert.match(r.reasons[0], /goal/i);
 });
 

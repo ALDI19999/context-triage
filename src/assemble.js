@@ -5,7 +5,8 @@
  *
  * This is the single source of truth (DESIGN.md §6.3): the Jira panel, the
  * Rovo agent actions, and the MCP tools all render from this one bundle, so
- * the three surfaces can never disagree.
+ * panel and Rovo render the same bundle by construction; the MCP tools
+ * declare the same handlers (invocation not yet proven live — README).
  *
  * Honesty contract (BEDAH-LIVE.md D26, BEDAH-GITHUB.md D26/D27):
  * - Every source is labelled 'read', 'empty' (read — genuinely nothing
@@ -23,6 +24,7 @@ const { isDoneWorkItem } = require('./twg-queries');
 
 const GRAPH_SCOPES = [
   { key: 'issue', scope: 'read:graph:issue:jira', source: 'assignedWork' },
+  { key: 'issue-status', scope: 'read:graph:issue-status:jira', source: 'assignedWork' },
   { key: 'issue-comment', scope: 'read:graph:issue-comment:jira', source: 'comments' },
   { key: 'goal', scope: 'read:graph:goal:atlassian', source: 'goals' },
   { key: 'user', scope: 'read:graph:user:atlassian', source: 'teams' },
@@ -30,7 +32,13 @@ const GRAPH_SCOPES = [
 ];
 
 function sourceStatus(result) {
-  if (!result || result.error) return { status: 'unreadable', reason: result ? result.error : 'not attempted' };
+  // Not attempted is its own state: a source we never probed (team members
+  // when there is no bottleneck, workload when unassigned) must not be
+  // reported as read/empty, and must not claim its scope was proven.
+  if (!result || result.notAttempted) {
+    return { status: 'not-attempted', reason: (result && result.notAttempted) || 'not attempted on this run' };
+  }
+  if (result.error) return { status: 'unreadable', reason: result.error };
   const items = result.items || [];
   return items.length > 0
     ? { status: 'read', count: items.length }
@@ -84,6 +92,8 @@ function assembleContext(parts) {
   const triage = scoreIssue({
     duedate: fields.duedate || null,
     statusName: (fields.status && fields.status.name) || '',
+    statusCategoryKey:
+      (fields.status && fields.status.statusCategory && fields.status.statusCategory.key) || '',
     blocksCount: blocks.length,
     blockedByKeys: blockedBy.map((l) => l.inwardIssue.key),
     goalNames: goals.map((g) => g.name),
@@ -135,7 +145,9 @@ function assembleContext(parts) {
           : `Reassign unavailable: the owner is not flagged as a bottleneck (${assigneeOpenCount} open items, threshold ${triage.bottleneck.threshold}), so no delegation candidates were probed.`;
     } else if (!Array.isArray(parts.teamLoads)) {
       reassignReason =
-        'Reassign unavailable: teammate workloads could not be read, so no delegation candidate can be named honestly.';
+        teams.length === 0 && sourceStatus(parts.teams).status !== 'unreadable'
+          ? 'Reassign unavailable: the owner belongs to no readable Atlassian team, so there is no teammate to delegate to.'
+          : 'Reassign unavailable: teammate workloads could not be read, so no delegation candidate can be named honestly.';
     } else {
       reassignReason =
         'Reassign unavailable: no teammate other than the current owner was found with a readable workload (single-user team or site).';
@@ -175,7 +187,10 @@ function assembleContext(parts) {
 
   const scopeLedger = GRAPH_SCOPES.map(({ key, scope, source }) => ({
     scope,
-    readable: sources[source] && sources[source].status !== 'unreadable',
+    status: sources[source] ? sources[source].status : 'not-attempted',
+    readable: Boolean(
+      sources[source] && (sources[source].status === 'read' || sources[source].status === 'empty'),
+    ),
     key,
   }));
 
@@ -231,7 +246,7 @@ function assembleContext(parts) {
           type: l.type.name,
           key: (l.outwardIssue || l.inwardIssue || {}).key || null,
         })),
-      assigneesOtherOpen: assignedWork.slice(0, 5).map((w) => ({
+      assigneesOtherOpen: assignedWork.filter((w) => w.key !== (issue.key || parts.issueKey)).slice(0, 5).map((w) => ({
         key: w.key,
         summary: w.summary,
         status: (w.status && w.status.name) || '',

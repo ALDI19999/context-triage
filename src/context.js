@@ -57,15 +57,15 @@ async function fetchContext(issueKey, payload) {
       : Promise.resolve({ error: 'no cloudId/issue id in context — graph ARI unavailable' }),
     assigneeId
       ? attempt(() => twgAll('atlassianUserAssignedJiraWorkItems', Q.assignedWorkItems, { userId: userAri(assigneeId) }, 'contexttriage_assignedWorkItems'))
-      : Promise.resolve({ error: 'issue is unassigned — owner workload not applicable' }),
+      : Promise.resolve({ notAttempted: 'issue is unassigned — owner workload not applicable' }),
     assigneeId
       ? attempt(() => twgAll('atlassianUserInTeams', Q.userTeams, { userId: userAri(assigneeId) }, 'contexttriage_userTeams'))
-      : Promise.resolve({ error: 'issue is unassigned — owner teams not applicable' }),
+      : Promise.resolve({ notAttempted: 'issue is unassigned — owner teams not applicable' }),
   ]);
 
   // Delegation loads: only when the assignee is overloaded (checked cheaply
   // here; the assembler re-derives the flag from the same numbers).
-  let teamMembers = { items: [] };
+  let teamMembers; // undefined = not probed; never reported as read/empty
   let teamLoads;
   const openCount = assignedWork && !assignedWork.error ? (assignedWork.items || []).filter((w) => !isDoneWorkItem(w)).length : null;
   const firstTeam = teams && !teams.error && teams.items && teams.items[0];

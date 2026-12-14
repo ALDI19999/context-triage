@@ -12,13 +12,16 @@ import { invoke, view, rovo } from '@forge/bridge';
 
 function SourcePill({ label, source }) {
   if (!source) return null;
-  const symbol = source.status === 'read' ? '✓' : source.status === 'empty' ? '○' : '✗';
+  const symbol =
+    source.status === 'read' ? '✓' : source.status === 'empty' ? '○' : source.status === 'not-attempted' ? '–' : '✗';
   const title =
     source.status === 'unreadable'
       ? `Could not be read: ${source.reason || 'unknown error'}`
       : source.status === 'empty'
         ? 'Read — genuinely empty'
-        : 'Read';
+        : source.status === 'not-attempted'
+          ? `Not attempted on this run: ${source.reason || 'not needed'}`
+          : 'Read';
   return (
     <span className={`pill pill-${source.status}`} title={title}>
       {label} {symbol}
@@ -115,12 +118,11 @@ export default function App() {
     setSeedState('Seeding BIZOPS demo data…');
     try {
       const res = await invoke('seedBizops', { projectKey: 'BIZOPS', issueKey });
+      const checklist = (res.checklist || []).join(' ');
       setSeedState(
         res.seeded
-          ? `Seeded ${Object.keys(res.createdKeys || {}).length + (res.workloadKeys || []).length} issues. ${(
-              res.checklist || []
-            ).join(' ')}`
-          : `Already seeded (${(res.existingKeys || []).join(', ')}).`,
+          ? `Seeded ${Object.keys(res.createdKeys || {}).length + (res.workloadKeys || []).length} issues. ${checklist}`
+          : `Already seeded (${(res.existingKeys || []).length} issue(s) found). ${checklist}`,
       );
     } catch (e) {
       setSeedState(`Seeding failed: ${String((e && e.message) || e)}`);
@@ -191,7 +193,19 @@ export default function App() {
         </div>
         <div className="pills" aria-label="Source health">
           <SourcePill label="Jira" source={graphContext.sources.jira} />
-          <SourcePill label="Graph" source={graphContext.sources.goals} />
+          <SourcePill
+            label="Graph"
+            source={(() => {
+              const graph = ['comments', 'goals', 'assignedWork', 'teams', 'teamMembers']
+                .map((k) => graphContext.sources[k])
+                .filter(Boolean);
+              const bad = graph.find((s) => s.status === 'unreadable');
+              if (bad) return bad;
+              if (graph.some((s) => s.status === 'read')) return { status: 'read' };
+              if (graph.some((s) => s.status === 'empty')) return { status: 'empty' };
+              return { status: 'not-attempted', reason: 'no graph source was needed on this run' };
+            })()}
+          />
         </div>
       </header>
 
@@ -228,7 +242,7 @@ export default function App() {
               <tr><td>Due within 5 days</td><td>+15</td></tr>
               <tr><td>Blocks another issue</td><td>+15 each (max +30)</td></tr>
               <tr><td>Linked to a business goal</td><td>+20</td></tr>
-              <tr><td>Cross-team discussion this week (2+ people)</td><td>+10</td></tr>
+              <tr><td>Discussion this week (2+ people)</td><td>+10</td></tr>
             </tbody>
           </table>
         )}
@@ -382,8 +396,10 @@ export default function App() {
           </p>
         )}
         <p className="ledger">
-          Graph scopes read this run:{' '}
-          {graphContext.scopeLedger.map((s) => `${s.scope} ${s.readable ? '✓' : '✗'}`).join(' · ')}
+          Graph scopes this run (✓ read · ✗ unreadable · – not attempted):{' '}
+          {graphContext.scopeLedger
+            .map((s) => `${s.scope} ${s.readable ? '✓' : s.status === 'not-attempted' ? '–' : '✗'}`)
+            .join(' · ')}
         </p>
       </section>
 

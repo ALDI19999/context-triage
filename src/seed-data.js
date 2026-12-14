@@ -8,11 +8,13 @@
  * in ±60–90 seconds, so judges never face an empty app and can re-create
  * the exact data from the video themselves:
  * - 10 issues across Legal / Marketing / Sales / Finance / Ops
- * - a hero issue (BIZOPS-1) that is overdue, blocks two others, and is
- *   linked to a business goal -> Urgency Score 90–100, level High
- * - an owner (Maya Chen) carrying 12 open items -> Bottleneck Flag active
- * - two lighter teammates on her team (Priya 2 open, Tom 1 open) ->
- *   delegation candidates the panel can offer
+ * - a hero issue (BIZOPS-1) overdue + blocking two others -> 70/100 High
+ *   out of the box; 90 only after a human links it to a goal in Atlas
+ *   (the seeder cannot create Goals), 100 with a second recent commenter
+ * - the hero owner carrying 12 seeded open items -> Bottleneck Flag active
+ *   (demo personas usually do not exist on a judge site, so the owner
+ *   role falls back to the seeding user; delegation candidates then
+ *   exist only if that user has readable teammates — never invented)
  *
  * Due dates are day OFFSETS from the seeding day so the scenario never
  * goes stale. fixtures/bizops.json mirrors this file for the offline smoke
@@ -132,15 +134,16 @@ const ISSUES = [
     reporter: 'maya',
     dueOffsetDays: 20,
     priority: 'Low',
-    status: 'Done',
+    // No status: the seeder does not transition issues, so claiming Done
+    // here would be a label the live seed never applies.
   },
 ];
 
 /**
- * Open work items per person, as the Teamwork Graph would report them.
- * Maya's 12 (3 seeded BIZOPS items above plus 9 elsewhere) trip the
- * Bottleneck Flag; Priya (2 open in total) and Tom (1) are the delegation
- * candidates on her team.
+ * Open work items per demo persona in the offline fixture (not a live
+ * promise: personas, teams and goals are not created by the seeder).
+ * Maya's 12 (3 seeded BIZOPS items plus 9 workload fillers) trip the
+ * Bottleneck Flag; Priya (2) and Tom (1) are the fixture's candidates.
  */
 const WORKLOAD = {
   maya: 12,

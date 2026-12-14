@@ -2,8 +2,12 @@
 
 /**
  * Offline smoke tests — assemble the BIZOPS hero context from the frozen
- * fixture (fixtures/bizops.json) and verify the numbers JUDGES.md promises.
- * No Atlassian site, no network. Run: npm test.
+ * SYNTHETIC fixture (fixtures/bizops.json: hero 100/100 with goal +
+ * discussion, delegation candidates present). This is a closed synthetic
+ * loop: it proves scoring/assembly logic only, never live-site
+ * behaviour. The seeded live hero is 70/100 out of the box and usually
+ * has no delegation candidate (JUDGES.md). No Atlassian site, no
+ * network. Run: npm ci && npm test.
  */
 
 const test = require('node:test');

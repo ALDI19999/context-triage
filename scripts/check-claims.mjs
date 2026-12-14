@@ -68,7 +68,7 @@ const weightRows = [
   ['Due within 2 days', WEIGHTS.dueWithin2Days],
   ['Due within 5 days', WEIGHTS.dueWithin5Days],
   ['Linked to a business goal', WEIGHTS.linkedGoal],
-  ['Cross-team discussion this week', WEIGHTS.crossPartyActivity],
+  ['Discussion this week', WEIGHTS.crossPartyActivity],
 ];
 for (const [label, points] of weightRows) {
   const row = new RegExp(`\\| ${label}[^|]*\\| \\+${points} \\|`);
@@ -123,9 +123,84 @@ if (!/0\/100 Low on 15 Dec/.test(readme)) {
   failures.push('README Status must record the KAN-22 0/100 Low re-score on 15 Dec');
 }
 
+
+// 8. Cross-document honesty guards (15 Dec, Agentware lesson): JUDGES /
+// WRITEUP / SUBMISSION must carry the same evidence boundaries as the
+// README, and numbers derived from code (seed size, hero score,
+// bottleneck threshold, graph budget, panel weights) must match the code
+// wherever the documents print them. Live-site observations are dated in
+// the docs and are NOT verified here — this script must not pretend to.
+const judges = readFileSync(`${root}JUDGES.md`, 'utf8');
+const writeup = readFileSync(`${root}WRITEUP-DRAFT.md`, 'utf8');
+const submission = readFileSync(`${root}SUBMISSION.md`, 'utf8');
+const panel = readFileSync(`${root}static/context-panel/src/App.jsx`, 'utf8');
+const allDocs = { README: readme, JUDGES: judges, WRITEUP: writeup, SUBMISSION: submission };
+
+for (const [name, doc] of Object.entries(allDocs)) {
+  if (/cross-team discussion/i.test(doc)) {
+    failures.push(`${name} claims "cross-team discussion" but the code counts any 2+ recent commenters, with no team check`);
+  }
+  if (/two lightest teammates(?! among)/i.test(doc)) {
+    failures.push(`${name} claims the two lightest teammates unqualified; only at most six teammates are probed`);
+  }
+  if (/confirmed delegation/i.test(doc)) {
+    failures.push(`${name} claims confirmed delegation while the Reassign write is not yet proven live`);
+  }
+  if (/can never disagree|zero disagreement/i.test(doc)) {
+    failures.push(`${name} claims surfaces can never disagree while MCP invocation is unproven`);
+  }
+}
+if (!/not yet proven/i.test(writeup) || !/Reassign/i.test(writeup)) {
+  failures.push('WRITEUP must keep the Reassign/MCP not-yet-proven boundary explicit');
+}
+if (!/- \[ \] Reassign confirmed write/.test(submission)) {
+  failures.push('SUBMISSION must keep Reassign confirmed write unchecked until proven live');
+}
+if (!/- \[ \] MCP invocation end-to-end/.test(submission)) {
+  failures.push('SUBMISSION must keep MCP invocation end-to-end unchecked until proven live');
+}
+const writeupTests = /(\d+) automated tests/.exec(writeup);
+if (!writeupTests || Number(writeupTests[1]) !== realPass) {
+  failures.push(`WRITEUP test count ${writeupTests && writeupTests[1]} != real ${realPass}`);
+}
+
+// Seed arithmetic from code: 10 scenario + 9 workload = 19; hero owner 12.
+const { WORKLOAD_FILLER_COUNT } = require(`${root}src/seed.js`);
+const seedTotal = seedData.ISSUES.length + WORKLOAD_FILLER_COUNT;
+if (seedTotal !== 19) failures.push(`seed total from code is ${seedTotal}, docs claim 19`);
+for (const [name, doc] of Object.entries(allDocs)) {
+  if (/\b19 (total|demo|seeded|issues)/.test(doc) && seedTotal !== 19) {
+    failures.push(`${name} seed count drifted from code (${seedTotal})`);
+  }
+}
+if (seedData.WORKLOAD.maya !== 12) failures.push('fixture owner workload is not the documented 12');
+
+// Hero arithmetic from the scoring engine itself: overdue + blocks 2 = 70.
+const { scoreIssue, BOTTLENECK_THRESHOLD } = require(`${root}src/triage.js`);
+const hero = scoreIssue({
+  duedate: '2026-12-08', blocksCount: 2, goalNames: [], recentCommenterCount: 1,
+  assigneeOpenCount: 12, now: new Date('2026-12-10T00:00:00Z'),
+});
+if (hero.score !== 70 || hero.level !== 'High' || !hero.bottleneck.active) {
+  failures.push(`hero arithmetic from code is ${hero.score}/${hero.level}, docs claim 70/High + bottleneck`);
+}
+if (BOTTLENECK_THRESHOLD !== 10) failures.push(`bottleneck threshold is ${BOTTLENECK_THRESHOLD}, docs claim 10`);
+
+// Graph per-call budget printed as 6s in README must match src/twg.js.
+const twgSrc = readFileSync(`${root}src/twg.js`, 'utf8');
+if (!/CALL_BUDGET_MS = 6000/.test(twgSrc) || !/6s per-call budget/.test(readme)) {
+  failures.push('README 6s graph budget drifted from src/twg.js CALL_BUDGET_MS');
+}
+
+// Panel hard-coded weights table must match src/triage.js.
+for (const pts of [WEIGHTS.dueOverdue, WEIGHTS.dueWithin2Days, WEIGHTS.dueWithin5Days, WEIGHTS.linkedGoal, WEIGHTS.crossPartyActivity]) {
+  if (!panel.includes(`<td>+${pts}</td>`)) failures.push(`panel weights table missing +${pts} from src/triage.js`);
+}
+if (/Cross-team discussion/.test(panel)) failures.push('panel weights claim cross-team discussion the code does not check');
+
 if (failures.length > 0) {
   console.error('check:claims FAILED');
   for (const f of failures) console.error(` - ${f}`);
   process.exit(1);
 }
-console.log(`check:claims OK — ${realPass} automated tests passing, fixture in sync, README weights match src/triage.js`);
+console.log(`check:claims OK — ${realPass} automated tests passing, fixture/seed/hero arithmetic in sync, weights + evidence boundaries match code across README/JUDGES/WRITEUP/SUBMISSION`);
