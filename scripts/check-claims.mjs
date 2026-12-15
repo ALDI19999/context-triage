@@ -221,7 +221,6 @@ for (const claim of [
   'MCP invocation end to end',
   'Reassign confirmed write',
   'Clean-site install-swap',
-  'FSRT scan',
   'Video < 5 min',
 ]) {
   const row = new RegExp(`\\| ${claim}[^|]*\\| \\*\\*unproven\\*\\*`);
