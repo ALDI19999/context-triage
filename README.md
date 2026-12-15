@@ -17,7 +17,7 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **86 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **89 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
 | Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo verified; MCP declared, invocation unproven), with workload-aware delegation candidates and human-confirmed writes. Panel, confirmed priority/label writes, and delegation ranking ship together in one workflow; the Reassign write itself is implemented but not yet proven live (see Status). |
@@ -130,7 +130,7 @@ because the seeder tests load `@forge/api`:
 
 ```bash
 npm ci              # root dependencies (Forge SDK)
-npm test            # 86 offline tests: scoring engine + BIZOPS smoke + honesty regressions
+npm test            # 89 offline tests: scoring engine + BIZOPS smoke + honesty regressions
 npm run check:claims  # re-verify document numbers/boundaries against the code
 cd static/context-panel && npm ci && npm run build   # panel bundle
 ```
@@ -157,8 +157,9 @@ verified, and therefore not claimed: an end-to-end MCP invocation from
 a third-party MCP client (exposure Enabled is not an invocation), a
 confirmed **Reassign** write (on the test site the only visible
 assignee was the owner, so no candidate existed — the panel now
-states that reason explicitly), a clean-site install-swap, and the
-FSRT scan. `npm audit`
+states that reason explicitly), a clean-site install-swap. Atlassian's FSRT static scanner (v0.1.0, all
+seven scanners including secret-logging) ran on 15 Dec 2026 with zero
+findings and no scan errors. `npm audit`
 runs in CI on every push: panel **0 vulnerabilities** after the 12 Dec
 fix; root keeps 7 moderate advisories, all transitive inside the
 Atlassian Forge SDK (`@forge/manifest` and friends), none in app code.

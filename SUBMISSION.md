@@ -30,7 +30,8 @@
 - [ ] Write-up from `WRITEUP-DRAFT.md`, final numbers filled
 - [ ] Testing instructions in the Devpost form, including the sentence:
       "Requires Atlassian Cloud site with Rovo enabled" (D26)
-- [ ] FSRT scan recorded (D32) — not yet run
+- [x] FSRT scan recorded (D32) — Atlassian FSRT v0.1.0, all 7 scanners
+      incl. secret-logging, 15 Dec 2026: vulns [], errors false
 - [x] `npm audit` in CI on every push; panel 0 vulnerabilities after the
       12 Dec fix, root 7 moderate transitive Forge SDK advisories
       recorded in README (not "clean" — do not claim clean)
@@ -45,14 +46,14 @@
       (trial cancels 24 Dec); [x] MCP exposure Enabled 14 Dec;
       [ ] MCP invocation end-to-end
 - [x] Production deploy live (installed version 2.13.0 in Connected apps,
-      14 Dec; CI #25 green per 15 Dec check — re-verify run id before submit)
+      14 Dec; CI #27 d801dae success verified 15 Dec)
 - [x] Distribution → **Sharing** installation link active (14 Dec)
 - [ ] Clean-site install-swap test with the installation link
-- [ ] Video, FSRT scan, Devpost submit (target 21 Dec)
+- [ ] Video, Devpost submit (target 21 Dec); [x] FSRT scan 15 Dec
 - [x] Evidence-honesty audit 15 Dec: scope ledger not-attempted state,
       all-signal reasons, Done-category scoring, seed-repair checklist
       shown in panel, cross-document claim guards in check:claims
-- [x] Kill-test audit 15 Dec (offline, 86 tests): unreadable issue
+- [x] Kill-test audit 15 Dec (offline, 89 tests): unreadable issue
       fabricates no score/writes, done links/issues create no urgency
       or delegation, invalid dates never roll over, truncation reported
       for every graph source, at most six teammates probed, confirmed
@@ -82,4 +83,4 @@ Run in this order; a failure cuts the matching claim, not the test:
       matches panel. Fail = MCP bonus claim stays exposure-only.
 - [ ] K6 Rovo agent on the clean site answers hero score/reasons.
       Fail = agent claim scoped to the Forge demo site only.
-- [ ] K7 FSRT scan recorded. Fail = security claim stays npm-audit-only.
+- [x] K7 FSRT scan recorded 15 Dec 2026 (v0.1.0, 0 findings).
