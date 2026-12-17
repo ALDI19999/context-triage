@@ -9,10 +9,8 @@ people and team capacity involved, and — when the owner is a bottleneck
 and a real teammate candidate exists — a lighter teammate to delegate
 to, applied only after a human confirms.
 
-Codegeist 2026 · Category: **Apps for Business Teams** · Bonus targets:
-**Best app with Atlassian MCP** (primary), Best Teamwork Graph integration
-(safety net).
-
+Codegeist 2026 · Category: **Apps for Business Teams** · Bonus selected on Devpost, single-select:
+**Best apps with Teamwork Graph integration** — proven live in the panel. The MCP server is shipped and its tools exposure is Enabled, but end-to-end MCP invocation is not yet proven, so MCP is not the selected bonus claim.
 ## How it scores against the judging rubric
 
 | Criterion | Evidence in this repo |
@@ -140,7 +138,7 @@ hero 100/100 with goal + discussion) — they prove the scoring/assembly
 logic, never live-site behaviour. Live claims are dated screen
 observations listed in `EVIDENCE.md`, with their proof level.
 
-Status (15 Dec 2026, verified on screen): the panel is live on a Jira
+Status (re-verified 17 Dec 2026): the panel is live on a Jira
 site — seeded hero **70/100 High** ("Overdue", "Blocks 2 issues",
 Bottleneck 12 open items vs threshold 10). Confirmed writes proven in
 Jira: **Apply priority** changed an issue Medium → High, and **Add
@@ -152,7 +150,7 @@ Rovo agent** answered the same hero from real data — score 70, same
 reasons, same bottleneck and delegation candidates — with no context
 pasted in. The production **installation link is active** (Distribution
 → Sharing) and the app shows Installed/Admin in Connected apps
-(version 2.13.0); the **MCP tools exposure is Enabled** there. Not yet
+(Context Triage 2.19.0 Up to date, re-verified 17 Dec); the **MCP tools exposure is Enabled** there. Not yet
 verified, and therefore not claimed: an end-to-end MCP invocation from
 a third-party MCP client (exposure Enabled is not an invocation), a
 confirmed **Reassign** write (on the test site the only visible
