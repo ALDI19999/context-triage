@@ -79,6 +79,40 @@ function selectTeammatesToProbe(members, assigneeId, max = 6) {
   return out;
 }
 
+/**
+ * Merge per-team member reads into one honest source result. The owner
+ * may belong to several teams; probing only the first team hid real
+ * teammates in the others and could report "single-user team" while a
+ * second team had candidates. All teams unreadable -> unreadable;
+ * some unreadable -> the members that were read, with `partialError`
+ * so the bundle can say the candidate list may be incomplete.
+ */
+function mergeTeamMembers(results) {
+  const list = Array.isArray(results) ? results : [];
+  const read = list.filter((r) => r && !r.error);
+  if (read.length === 0) {
+    const firstError = list.find((r) => r && r.error);
+    return { error: (firstError && firstError.error) || 'team members could not be read' };
+  }
+  const seen = new Set();
+  const items = [];
+  let truncated = false;
+  for (const r of read) {
+    if (r.coverage && r.coverage.truncated) truncated = true;
+    for (const m of r.items || []) {
+      if (!m || !m.accountId || seen.has(m.accountId)) continue;
+      seen.add(m.accountId);
+      items.push(m);
+    }
+  }
+  const failed = list.length - read.length;
+  const merged = { items, coverage: { returned: items.length, truncated } };
+  if (failed > 0) {
+    merged.partialError = `${failed} of ${list.length} team member lists could not be read`;
+  }
+  return merged;
+}
+
 function topCommenters(comments, limit = 5) {
   const byPerson = new Map();
   for (const c of comments || []) {
@@ -227,7 +261,13 @@ function assembleContext(parts) {
           seen.add(m.accountId),
       )
       .slice()
-      .sort((a, b) => a.openCount - b.openCount)
+      // Lightest first; on a tie an exact count beats a truncated floor
+      // (a cut-off "25+" may really be far heavier than an exact 25).
+      .sort(
+        (a, b) =>
+          a.openCount - b.openCount ||
+          Number(Boolean(a.openCountTruncated)) - Number(Boolean(b.openCountTruncated)),
+      )
       .slice(0, 2)
       .map((m) => ({
         name: m.name,
@@ -316,6 +356,9 @@ function assembleContext(parts) {
   for (const [name, c] of Object.entries(coverage)) {
     if (c.truncated) notes.push(`"${name}" was cut off at ${c.returned} rows — counts may be incomplete`);
   }
+  if (parts.teamMembers && parts.teamMembers.partialError) {
+    notes.push(`Team members partially read (${parts.teamMembers.partialError}) — delegation candidates may be incomplete`);
+  }
 
   return {
     issue: {
@@ -379,5 +422,6 @@ module.exports = {
   countRecentDistinctCommenters,
   topCommenters,
   selectTeammatesToProbe,
+  mergeTeamMembers,
   GRAPH_SCOPES,
 };

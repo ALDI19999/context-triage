@@ -118,6 +118,20 @@ exports.handler = resolver.getDefinitions();
 
 /* ---- Rovo agent actions + MCP tools (identical handlers, all GET) ---- */
 
+/**
+ * Read one declared action input from an invocation payload. The
+ * documented shape is top-level (`const { issueKey } = payload`, Forge
+ * Rovo MCP tutorial) and that always wins; `payload.inputs.<name>` is
+ * accepted defensively so a wrapping invocation layer can never turn a
+ * supplied key into a spurious "no issue key was given" answer.
+ */
+function actionInput(payload, name) {
+  if (!payload || typeof payload !== 'object') return undefined;
+  if (payload[name] !== undefined) return payload[name];
+  const inputs = payload.inputs;
+  return inputs && typeof inputs === 'object' ? inputs[name] : undefined;
+}
+
 async function actionContext(payload, explicitKey) {
   const rawKey = issueKeyFromPayload(payload, explicitKey);
   if (!rawKey) {
@@ -137,16 +151,16 @@ async function actionContext(payload, explicitKey) {
   return bundle;
 }
 
-exports.getIssueContext = async (payload) => actionContext(payload, payload && payload.issueKey);
+exports.getIssueContext = async (payload) => actionContext(payload, actionInput(payload, 'issueKey'));
 
 exports.findRelatedIssues = async (payload) => {
-  const bundle = await actionContext(payload, payload && payload.issueKey);
+  const bundle = await actionContext(payload, actionInput(payload, 'issueKey'));
   if (!bundle.issue || !bundle.triage) return bundle;
   return { issue: bundle.issue, related: bundle.related, notes: bundle.notes };
 };
 
 exports.whoIsInvolved = async (payload) => {
-  const bundle = await actionContext(payload, payload && payload.issueKey);
+  const bundle = await actionContext(payload, actionInput(payload, 'issueKey'));
   if (!bundle.issue || !bundle.triage) return bundle;
   return {
     issue: bundle.issue,
@@ -162,8 +176,8 @@ exports.whoIsInvolved = async (payload) => {
 };
 
 exports.whatIsPersonWorkingOn = async (payload) => {
-  const person =
-    payload && typeof payload.person === 'string' ? payload.person.trim() : '';
+  const rawPerson = actionInput(payload, 'person');
+  const person = typeof rawPerson === 'string' ? rawPerson.trim() : '';
   let accountId = payload && payload.context && payload.context.accountId;
   let displayName = null;
   if (person) {
@@ -235,7 +249,7 @@ exports.whatIsPersonWorkingOn = async (payload) => {
 };
 
 exports.suggestPriority = async (payload) => {
-  const bundle = await actionContext(payload, payload && payload.issueKey);
+  const bundle = await actionContext(payload, actionInput(payload, 'issueKey'));
   if (!bundle.issue || !bundle.triage) return bundle;
   return {
     issue: bundle.issue,

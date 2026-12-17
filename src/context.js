@@ -17,9 +17,10 @@
 
 const jira = require('./jira');
 const { twgAll, Q, COMMENTS_SINCE, isDoneWorkItem, userAri, issueAri } = require('./twg');
-const { assembleContext, selectTeammatesToProbe } = require('./assemble');
+const { assembleContext, selectTeammatesToProbe, mergeTeamMembers } = require('./assemble');
 
 const MAX_TEAMMATES_PROBED = 6;
+const MAX_TEAMS_PROBED = 3;
 
 async function attempt(fn) {
   try {
@@ -67,9 +68,21 @@ async function fetchContext(issueKey, payload) {
   let teamMembers; // undefined = not probed; never reported as read/empty
   let teamLoads;
   const openCount = assignedWork && !assignedWork.error ? (assignedWork.items || []).filter((w) => !isDoneWorkItem(w)).length : null;
-  const firstTeam = teams && !teams.error && teams.items && teams.items[0];
-  if (openCount !== null && openCount > 10 && firstTeam) {
-    teamMembers = await attempt(() => twgAll('atlassianTeamMembers', Q.teamMembers, { teamAri: firstTeam.id }, 'contexttriage_teamMembers'));
+  // Probe members across the owner's teams (bounded), not just the
+  // first: a single-user first team must not hide real teammates in a
+  // second team and falsely report "no candidate".
+  const probedTeams =
+    teams && !teams.error && Array.isArray(teams.items)
+      ? teams.items.filter((t) => t && t.id).slice(0, MAX_TEAMS_PROBED)
+      : [];
+  if (openCount !== null && openCount > 10 && probedTeams.length > 0) {
+    teamMembers = mergeTeamMembers(
+      await Promise.all(
+        probedTeams.map((team) =>
+          attempt(() => twgAll('atlassianTeamMembers', Q.teamMembers, { teamAri: team.id }, 'contexttriage_teamMembers')),
+        ),
+      ),
+    );
     if (!teamMembers.error) {
       // Owner excluded before the cap: at most six TEAMMATES are probed,
       // as documented, whether or not the owner appears in the list.
@@ -93,7 +106,11 @@ async function fetchContext(issueKey, payload) {
               };
         }),
       );
-      teamLoads = loads.filter(Boolean);
+      const readableLoads = loads.filter(Boolean);
+      // Teammates existed but every workload read failed: that is
+      // "could not be read" (undefined), never an empty candidate list
+      // the assembler would report as a single-user team.
+      teamLoads = probed.length > 0 && readableLoads.length === 0 ? undefined : readableLoads;
     }
   }
 

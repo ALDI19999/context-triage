@@ -185,6 +185,12 @@ function validateWriteAction(bundle, payload = {}) {
     return { ok: true };
   }
   if (payload.action === 'reassign') {
+    const ownerId = bundle.issue && bundle.issue.assignee && bundle.issue.assignee.accountId;
+    if (ownerId && payload.assigneeAccountId === ownerId) {
+      return refuse(
+        'Write refused: that person is already the current owner of this issue. Reopen the panel for the current candidates.',
+      );
+    }
     const candidates =
       (bundle.reassign && bundle.reassign.candidates) || bundle.delegation || [];
     const candidate = candidates.find((c) => c.accountId === payload.assigneeAccountId);
