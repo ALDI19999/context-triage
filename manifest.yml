@@ -1,9 +1,8 @@
-# Context Triage — Forge manifest.
-# Drafted from the official manifest reference (DESIGN.md §4/§6.2).
-# `app.id` is written by `forge create` on build day 0 — do not invent one.
-# The `app.rovo` block becomes mandatory for apps defining `rovo:mcp` from
-# 5 Jan 2027; its exact schema MUST be re-verified against the manifest
-# reference on build day 0 before the first deploy (DESIGN.md R9).
+# Context Triage — Forge manifest (deployed; see README Status).
+# One action set, three doors: Jira issue panel, Rovo agent, and the
+# same five read-only actions exposed as MCP tools via `rovo:mcp`.
+# The `app.rovo` block at the bottom is mandatory for apps defining
+# `rovo:mcp` from 5 Jan 2027 and is already declared.
 modules:
   jira:issuePanel:
     - key: context-triage-panel
@@ -70,7 +69,8 @@ modules:
       name: Who is involved
       function: whoIsInvolved
       actionVerb: GET
-      description: Lists owner, requester, commenters, teams, workload and goals for one Jira issue.
+      description: |
+        Lists owner, requester, commenters, teams, workload and goals for one Jira issue.
         Use it for "who is involved in this" or "who should I ask about this".
       inputs:
         issueKey:
@@ -96,7 +96,8 @@ modules:
       name: Suggest priority
       function: suggestPriority
       actionVerb: GET
-      description: Scores urgency and business impact for one Jira issue with reasons and bottleneck flag.
+      description: |
+        Scores urgency and business impact for one Jira issue with reasons and bottleneck flag.
         Use it for "how urgent is this" or "what should I do first".
       inputs:
         issueKey:
@@ -137,8 +138,7 @@ app:
   runtime:
     name: nodejs24.x
   id: ari:cloud:ecosystem::app/5189145c-4be0-42b2-9c22-6940b03bb31b
-  # rovo: REQUIRED for rovo:mcp (enforcement from 5 Jan 2027). Schema verified
-  # against the official manifest reference 6 Dec 2026 (BUILD-START-6DES.md §3):
+  # rovo: REQUIRED for rovo:mcp (enforcement from 5 Jan 2027). Limits:
   # tag ≤8 chars, description ≤100 chars, keywords combined ≤50 chars.
   rovo:
     tag: ctriage

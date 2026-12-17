@@ -5,5 +5,5 @@ Syarat rekam: hanya klaim terbukti; MCP invocation/Reassign/install-swap jangan 
 1:30-2:30 Apply priority + label write terkonfirmasi di layar, refresh issue.
 2:30-3:30 Rovo agent: tanya skor issue sama, jawaban konsisten dengan panel.
 3:30-4:15 Teamwork Graph read-only + MCP exposure Enabled (sebut exposure, bukan invocation).
-4:15-4:50 Tes 89/89, FSRT 7 scanner bersih, cara install dari JUDGES.md.
+4:15-4:50 Tes 100/100, FSRT 7 scanner bersih, cara install dari JUDGES.md.
 Layar bukti wajib: panel hero, priority berubah, label muncul, Rovo answer, Connected apps Tools Enabled, npm test hijau.

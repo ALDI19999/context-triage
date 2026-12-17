@@ -9,19 +9,24 @@ people and team capacity involved, and — when the owner is a bottleneck
 and a real teammate candidate exists — a lighter teammate to delegate
 to, applied only after a human confirms.
 
-Codegeist 2026 · Category: **Apps for Business Teams** · Bonus selected on Devpost, single-select:
-**Best apps with Teamwork Graph integration** — proven live in the panel. The MCP server is shipped and its tools exposure is Enabled, but end-to-end MCP invocation is not yet proven, so MCP is not the selected bonus claim.
+Codegeist 2026 · Category: **Apps for Business Teams** · Bonus selected
+on Devpost (single-select): **Best apps with Teamwork Graph integration**
+— the graph drives visible panel decisions and is proven live. The MCP
+server below is shipped and its tools exposure is Enabled, but an
+end-to-end MCP invocation is not yet verified, so MCP is not the
+selected bonus claim.
+
 ## How it scores against the judging rubric
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **89 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **100 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
 | Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo verified; MCP declared, invocation unproven), with workload-aware delegation candidates and human-confirmed writes. Panel, confirmed priority/label writes, and delegation ranking ship together in one workflow; the Reassign write itself is implemented but not yet proven live (see Status). |
 | Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed priority/label write, with delegation candidates when a real teammate exists. |
-| Bonus: Atlassian MCP | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), but an end-to-end MCP invocation from a third-party client is not yet verified (see Status), so exposure is proven, invocation is not claimed. |
-| Bonus: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
+| MCP surface (not the selected bonus) | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), but an end-to-end MCP invocation from a third-party client is not yet verified (see Status), so exposure is proven, invocation is not claimed. |
+| Bonus selected: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
 
 ## What it does — one workflow, end to end
 
@@ -128,17 +133,22 @@ because the seeder tests load `@forge/api`:
 
 ```bash
 npm ci              # root dependencies (Forge SDK)
-npm test            # 89 offline tests: scoring engine + BIZOPS smoke + honesty regressions
+npm test            # 100 offline tests: scoring engine + BIZOPS smoke + honesty regressions
 npm run check:claims  # re-verify document numbers/boundaries against the code
 cd static/context-panel && npm ci && npm run build   # panel bundle
 ```
 
 The offline tests use a synthetic fixture (`fixtures/bizops.json`,
 hero 100/100 with goal + discussion) — they prove the scoring/assembly
-logic, never live-site behaviour. Live claims are dated screen
-observations listed in `EVIDENCE.md`, with their proof level.
+logic, never live-site behaviour. They also include an offline
+invocation harness (`test/mcp-invocation.test.js`) that runs the real
+five action handlers and the panel write path against a stubbed Forge
+transport with realistic Jira/Teamwork Graph payloads; that proves
+handler wiring and write re-validation locally, and is explicitly not
+a live MCP call. Live claims are dated screen observations listed in
+`EVIDENCE.md`, with their proof level.
 
-Status (re-verified 17 Dec 2026): the panel is live on a Jira
+Status (re-verified on screen 17 Dec 2026; first proven 12–15 Dec): the panel is live on a Jira
 site — seeded hero **70/100 High** ("Overdue", "Blocks 2 issues",
 Bottleneck 12 open items vs threshold 10). Confirmed writes proven in
 Jira: **Apply priority** changed an issue Medium → High, and **Add
@@ -150,8 +160,8 @@ Rovo agent** answered the same hero from real data — score 70, same
 reasons, same bottleneck and delegation candidates — with no context
 pasted in. The production **installation link is active** (Distribution
 → Sharing) and the app shows Installed/Admin in Connected apps
-(Context Triage 2.19.0 Up to date, re-verified 17 Dec); the **MCP tools exposure is Enabled** there. Not yet
-verified, and therefore not claimed (demo video public 1:42 https://youtu.be/B054yOpoamc 16 Dec; Devpost draft 3/5 on 17 Dec 2026, pending 2 surveys, 3 attestations, Official Rules and Submit; clean-site install-swap remains unproven): an end-to-end MCP invocation from
+(version 2.13.0); the **MCP tools exposure is Enabled** there. Not yet
+verified, and therefore not claimed: an end-to-end MCP invocation from
 a third-party MCP client (exposure Enabled is not an invocation), a
 confirmed **Reassign** write (on the test site the only visible
 assignee was the owner, so no candidate existed — the panel now

@@ -3,8 +3,9 @@
 - **Project:** Context Triage
 - **Category:** Apps for Business Teams
 - **Positioning:** Cross-Functional Work Intake, Dependency & Escalation Triage
-- **Bonus selected on Devpost (single-select):** Best apps with Teamwork
-  Graph integration (MCP invocation unproven, exposure only; form is single-select, Teamwork Graph is selected because it is proven live)
+- **Bonus selected on Devpost (single-select, 16 Dec):** Best apps with
+  Teamwork Graph integration — proven live in the panel. MCP invocation
+  is unproven (exposure only), so MCP is not the selected bonus claim.
 - **Deadline:** 22 Dec 2026, 12:00 PT = **23 Dec 2026, 03:00 WIB**
 - **Target submit:** 21 Dec 2026 · **Feature freeze:** 18 Dec 2026
 
@@ -25,9 +26,10 @@
 
 - [x] Installation link active (14 Dec, Distribution → Sharing, production v2.13.0 Installed/Admin)
 - [ ] Clean-site install-swap with that link (not our organisation)
-- [x] Video < 5 min, public YouTube 1:42 — https://youtu.be/B054yOpoamc (16 Dec, re-verified public 17 Dec) (structure: D18 — workflow complete
-      by 2:30, nothing critical after 3:15)
-- [ ] Write-up from `WRITEUP-DRAFT.md`, final numbers filled
+- [x] Video public YouTube 1:42 (16 Dec, https://youtu.be/B054yOpoamc,
+      re-verified public 17 Dec) and filled into the Devpost draft
+- [x] Write-up in Devpost Project details (draft 3/5 on 17 Dec:
+      overview + details + gallery of 4 real screenshots complete)
 - [ ] Testing instructions in the Devpost form, including the sentence:
       "Requires Atlassian Cloud site with Rovo enabled" (D26)
 - [x] FSRT scan recorded (D32) — Atlassian FSRT v0.1.0, all 7 scanners
@@ -36,7 +38,7 @@
       12 Dec fix, root 7 moderate transitive Forge SDK advisories
       recorded in README (not "clean" — do not claim clean)
 
-## Open blockers (status 17 Dec 2026; Devpost blockers: 2 surveys + 3 attestations + Official Rules + Submit; clean-site install-swap unproven)
+## Open blockers (status 17 Dec 2026)
 
 - [x] Atlassian developer site exists (context-triage.atlassian.net);
       Forge secrets live in GitHub Secrets (never in chat)
@@ -49,11 +51,13 @@
       14 Dec; CI #27 d801dae success verified 15 Dec)
 - [x] Distribution → **Sharing** installation link active (14 Dec)
 - [ ] Clean-site install-swap test with the installation link
-- [ ] Video, Devpost submit (target 21 Dec); [x] FSRT scan 15 Dec
+- [x] Video public 16 Dec; [ ] Devpost submit — remaining fields are
+      2 survey dropdowns, 3 attestations and the Official Rules
+      checkbox (verified empty on 17 Dec); [x] FSRT scan 15 Dec
 - [x] Evidence-honesty audit 15 Dec: scope ledger not-attempted state,
       all-signal reasons, Done-category scoring, seed-repair checklist
       shown in panel, cross-document claim guards in check:claims
-- [x] Kill-test audit 15 Dec (offline, 89 tests): unreadable issue
+- [x] Kill-test audit 15 Dec (offline, 100 tests): unreadable issue
       fabricates no score/writes, done links/issues create no urgency
       or delegation, invalid dates never roll over, truncation reported
       for every graph source, at most six teammates probed, confirmed
