@@ -6,8 +6,7 @@ site/screen on the date shown; **CI** = GitHub Actions run; **offline**
 **unproven** = implemented/declared but not observed end to end.
 Nothing in this repo upgrades an unproven row — only a dated live
 observation does. Raw screenshots are not committed to this repo; the
-dated screen observation is the record until the video/Devpost assets
-exist.
+dated screen observation is the record alongside the public video and Devpost gallery.
 
 | Claim | Level | Date / where |
 |---|---|---|
@@ -26,4 +25,4 @@ exist.
 | Clean-site install-swap via installation link (other org) | **unproven** | seeder/JUDGES.md not yet run by an external tester |
 | Rovo agent + MCP tools on a judge's fresh site | **unproven** | depends on install-swap above |
 | FSRT scan (Atlassian FSRT v0.1.0, all 7 scanners incl. secret-logging) | offline | 15 Dec 2026: `vulns: []`, `errors: false`; npm audit in CI (panel 0, root 7 moderate transitive Forge SDK) |
-| Video < 5 min | **unproven** | not yet recorded |
+| Video < 5 min, public YouTube 1:42 | live | 16 Dec 2026, https://youtu.be/B054yOpoamc (re-verified public 17 Dec) |
