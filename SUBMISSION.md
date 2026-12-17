@@ -3,8 +3,8 @@
 - **Project:** Context Triage
 - **Category:** Apps for Business Teams
 - **Positioning:** Cross-Functional Work Intake, Dependency & Escalation Triage
-- **Bonus picks:** Best app with Atlassian MCP (primary) · Best Teamwork
-  Graph integration (safety net)
+- **Bonus selected on Devpost (single-select):** Best apps with Teamwork
+  Graph integration (MCP invocation unproven, exposure only; form is single-select, Teamwork Graph is selected because it is proven live)
 - **Deadline:** 22 Dec 2026, 12:00 PT = **23 Dec 2026, 03:00 WIB**
 - **Target submit:** 21 Dec 2026 · **Feature freeze:** 18 Dec 2026
 
@@ -25,7 +25,7 @@
 
 - [x] Installation link active (14 Dec, Distribution → Sharing, production v2.13.0 Installed/Admin)
 - [ ] Clean-site install-swap with that link (not our organisation)
-- [ ] Video < 5 min, public YouTube (structure: D18 — workflow complete
+- [x] Video < 5 min, public YouTube 1:42 — https://youtu.be/B054yOpoamc (16 Dec, re-verified public 17 Dec) (structure: D18 — workflow complete
       by 2:30, nothing critical after 3:15)
 - [ ] Write-up from `WRITEUP-DRAFT.md`, final numbers filled
 - [ ] Testing instructions in the Devpost form, including the sentence:
@@ -36,7 +36,7 @@
       12 Dec fix, root 7 moderate transitive Forge SDK advisories
       recorded in README (not "clean" — do not claim clean)
 
-## Open blockers (status 15 Dec 2026)
+## Open blockers (status 17 Dec 2026; Devpost blockers: 2 surveys + 3 attestations + Official Rules + Submit; clean-site install-swap unproven)
 
 - [x] Atlassian developer site exists (context-triage.atlassian.net);
       Forge secrets live in GitHub Secrets (never in chat)
