@@ -111,3 +111,86 @@ test('no owner, and unreadable owner workload, each state their own reason', () 
   assert.equal(unreadable.reassign.available, false);
   assert.match(unreadable.reassign.reason, /owner workload could not be read/);
 });
+
+const { mergeTeamMembers } = require('../src/assemble');
+const { validateWriteAction } = require('../src/actions');
+
+test('mergeTeamMembers dedupes across teams and labels partial reads', () => {
+  const merged = mergeTeamMembers([
+    { items: [{ accountId: 'owner-1', name: 'Owner' }] },
+    { error: 'RATE_LIMIT_EXCEEDED' },
+    {
+      items: [
+        { accountId: 'owner-1', name: 'Owner duplicate' },
+        { accountId: 'p1', name: 'Priya' },
+      ],
+    },
+  ]);
+  assert.deepEqual(merged.items.map((m) => m.accountId), ['owner-1', 'p1']);
+  assert.match(merged.partialError, /1 of 3 team member lists could not be read/);
+
+  const allFailed = mergeTeamMembers([{ error: 'A' }, { error: 'B' }]);
+  assert.equal(allFailed.error, 'A');
+  assert.equal(allFailed.items, undefined);
+});
+
+test('partial team-member read is surfaced in bundle notes, not hidden', () => {
+  const b = assembleContext({
+    issueKey: 'X-1',
+    issue: {
+      key: 'X-1',
+      fields: {
+        summary: 'Approve the thing',
+        status: { name: 'In Progress' },
+        priority: { name: 'Medium' },
+        assignee: OWNER,
+        reporter: null,
+        issuelinks: [],
+        labels: [],
+      },
+    },
+    comments: { items: [] },
+    goals: { items: [] },
+    assignedWork: {
+      items: Array.from({ length: 12 }, (_, i) => ({
+        key: `X-${i + 1}`,
+        summary: 'work',
+        status: { name: 'In Progress' },
+      })),
+    },
+    teams: { items: [{ id: 'team-1', displayName: 'Ops' }] },
+    teamMembers: {
+      items: [{ accountId: 'p1', name: 'Priya' }],
+      partialError: '1 of 2 team member lists could not be read',
+    },
+    teamLoads: [{ name: 'Priya', accountId: 'p1', openCount: 2 }],
+    now: new Date('2026-12-14T00:00:00Z'),
+  });
+  assert.equal(b.reassign.available, true);
+  assert.ok(b.notes.some((n) => /partially read/.test(n)));
+});
+
+test('truncated workload floor never outranks an equal exact count', () => {
+  const b = bundle({
+    assignee: OWNER,
+    openCount: 12,
+    teamLoads: [
+      { name: 'CutOff', accountId: 'c1', openCount: 2, openCountTruncated: true },
+      { name: 'Exact', accountId: 'e1', openCount: 2 },
+    ],
+  });
+  assert.deepEqual(b.reassign.candidates.map((c) => c.name), ['Exact', 'CutOff']);
+});
+
+test('write re-validation refuses the owner even if listed as a candidate', () => {
+  const verdict = validateWriteAction(
+    {
+      issue: { assignee: { accountId: 'owner-1' } },
+      triage: { level: 'High' },
+      reassign: { available: true, candidates: [{ accountId: 'owner-1', name: 'Owner' }] },
+    },
+    { action: 'reassign', assigneeAccountId: 'owner-1' },
+  );
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /already the current owner/);
+});
