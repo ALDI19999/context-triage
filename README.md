@@ -151,7 +151,7 @@ reasons, same bottleneck and delegation candidates — with no context
 pasted in. The production **installation link is active** (Distribution
 → Sharing) and the app shows Installed/Admin in Connected apps
 (Context Triage 2.19.0 Up to date, re-verified 17 Dec); the **MCP tools exposure is Enabled** there. Not yet
-verified, and therefore not claimed: an end-to-end MCP invocation from
+verified, and therefore not claimed (demo video public 1:42 https://youtu.be/B054yOpoamc 16 Dec; Devpost draft 3/5 on 17 Dec 2026, pending 2 surveys, 3 attestations, Official Rules and Submit; clean-site install-swap remains unproven): an end-to-end MCP invocation from
 a third-party MCP client (exposure Enabled is not an invocation), a
 confirmed **Reassign** write (on the test site the only visible
 assignee was the owner, so no candidate existed — the panel now
