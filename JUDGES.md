@@ -73,8 +73,9 @@ and an issue already carrying `triage-reviewed` shows the label as
 already present instead of offering a duplicate write. **Reassign to …** appears only
 when a real delegation candidate other than the current owner exists;
 if none exists, the panel prints the reason Reassign is unavailable
-instead of omitting it silently (its live write is not yet proven on
-our single-assignee test site). Nothing is written yet: a confirmation
+instead of omitting it silently (its live write was proven on
+18 Dec on our second site: MSD-36 reassigned to Mitch Davis,
+persisted after reload). Nothing is written yet: a confirmation
 appears first. Confirm, and the change is made in Jira — after the app
 re-checks your permissions and re-validates the action against a fresh
 read of the issue, so a stale panel cannot write on aged-out evidence. While that check is running the panel says
@@ -101,9 +102,11 @@ three surfaces.
   Context Triage. Ask it for a priority briefing.
 - **Third-party client (optional):** as site admin, enable the tools
   under Admin → Apps → Sites → *your site* → Connected apps → Context
-  Triage → Tools (on our site this exposure already shows **Enabled**;
-  an end-to-end third-party invocation is still being verified by us
-  and is not claimed as proven), then connect your MCP client to
+  Triage → Tools (on our site this exposure already shows **Enabled**,
+  and the Suggest priority tool was invoked live via Rovo Studio
+  Connected apps on 18 Dec; an end-to-end third-party invocation is
+  still being verified by us and is not claimed as proven), then
+  connect your MCP client to
   `https://mcp.atlassian.com/forge/<appId>` and hand it `skill.md` from
   the repository.
 

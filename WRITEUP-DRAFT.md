@@ -54,9 +54,10 @@ every issue, live:
    of silently omitting it — confirms, and only then does the app
    write, after re-checking that person's Jira permissions.
    Propose-then-confirm, always. Apply priority and Add label are
-   proven writes on our site; Reassign is implemented and unit-tested
-   but its live write is not yet proven (our test site had no second
-   assignee to delegate to).
+   proven writes on our site; Reassign was proven live on 18 Dec on
+   our second site (MSD-36 moved to Mitch Davis and persisted after
+   reload), while on our single-team site the panel states why no
+   candidate exists.
 
 The same engine answers in **Rovo Chat**: asked only "How urgent is
 MSD-19 and why? Who is involved, and is the owner overloaded?", the
@@ -65,9 +66,11 @@ Context Triage agent returned score 70, the same reasons, the same
 from live data, nothing pasted in. The same five read-only tools are
 also declared as an **MCP server** (`rovo:mcp`, documented in
 `skill.md`) so other agents consume identical triage; the tools
-exposure is Enabled in Connected apps on our site, while an
-end-to-end invocation from a third-party MCP client is still being
-verified and is not claimed here. One engine behind the panel and the
+exposure is Enabled in Connected apps, and on 18 Dec a Rovo Studio
+custom agent invoked the Suggest priority tool via Connected apps
+(MSD-19: 70/High, same reasons); an end-to-end invocation from a
+third-party MCP client is still being verified and is not claimed
+here. One engine behind the panel and the
 agent (same bundle, same score, verified live); the MCP tools declare
 the same handlers.
 

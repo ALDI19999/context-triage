@@ -20,12 +20,14 @@ Devpost gallery below.
 | CI green (tests + check:claims + panel build + Forge deploy) | CI | run #27 (d801dae) success, verified 15 Dec via Actions API |
 | Scoring/assembly/honesty logic, 100 tests, check:claims guards | offline | `npm ci && npm test && npm run check:claims` |
 | Panel bundle builds | offline | `cd static/context-panel && npm ci && npm run build` |
-| Kill-test audit regressions (unreadable issue, done links, write re-validation) | offline | `test/audit-2026-12-15.test.js`, 15 Dec 2026; live write paths unchanged in shape, Reassign still unproven below |
-| MCP invocation end to end from a third-party client | **unproven** | exposure Enabled is not an invocation |
-| Reassign confirmed write | **unproven** | no second assignee/candidate on test site yet |
-| Clean-site install-swap via installation link (other org) | **unproven** | seeder/JUDGES.md not yet run by an external tester |
+| Kill-test audit regressions (unreadable issue, done links, write re-validation) | offline | `test/audit-2026-12-15.test.js`, 15 Dec 2026; live write paths unchanged in shape |
+| Connected-apps tool invocation in Rovo Studio | live | 18 Dec 2026, one-atlas-vdnv: custom agent called Suggest priority (development) for MSD-19, returned 70/High, overdue 9 days, blocks 2, bottleneck 11 vs 10 |
+| MCP invocation end to end from a third-party client | **unproven** | Studio Connected-apps invocation above is not a third-party client call |
+| Reassign confirmed write | live | 18 Dec 2026, one-atlas-vdnv MSD-36: Aldi Ferdiansyah -> Mitch Davis, assignee persisted after reload; on context-triage site still unavailable (no readable team) |
+| Add label on non-hero seed issue | live | 18 Dec 2026, KAN-21: labels bizops-seed + triage-reviewed after reload |
+| Clean-site install-swap via installation link (other org) | **unproven** | 18 Dec: only two existing sites (context-triage, one-atlas-vdnv) and the second already had the app installed/seeded, panel working there is not a clean install |
 | Rovo agent + MCP tools on a judge's fresh site | **unproven** | depends on install-swap above |
 | FSRT scan (Atlassian FSRT v0.1.0, all 7 scanners incl. secret-logging) | offline | 15 Dec 2026: `vulns: []`, `errors: false`; npm audit in CI (panel 0, root 7 moderate transitive Forge SDK) |
 | Video < 5 min, public YouTube 1:42 | live | 16 Dec 2026, https://youtu.be/B054yOpoamc (re-verified public 17 Dec); real panel screenshots + narration, no email shown |
-| Devpost draft: overview/details/gallery 4 real screenshots, bonus = Teamwork Graph (single-select) | live | 16–17 Dec 2026, draft 1350825 at 3/5; remaining: 2 surveys, 3 attestations, Official Rules, Submit |
-| Panel re-verified: KAN-4 70/100 High, overdue 10 days, Blocks 2, bottleneck 12 vs 10, Reassign unavailable reason shown; KAN-22 0/100 Low, label present | live | 17 Dec 2026 screen check, no writes clicked |
+| Devpost submission 1350825: overview/details/gallery 4 real screenshots, bonus = Teamwork Graph (single-select) | live | SUBMITTED 5/5, re-verified on edit screen 18 Dec 2026; edit window to 22 Dec 2026 15:00 EST |
+| Panel re-verified: KAN-4 70/100 High, Reassign unavailable reason shown; KAN-21 15/100 Low Add label persisted; MSD-36 Reassign persisted; MSD-22 panel on second site | live | 18 Dec 2026 screen check with the two writes above |

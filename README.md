@@ -12,20 +12,21 @@ to, applied only after a human confirms.
 Codegeist 2026 · Category: **Apps for Business Teams** · Bonus selected
 on Devpost (single-select): **Best apps with Teamwork Graph integration**
 — the graph drives visible panel decisions and is proven live. The MCP
-server below is shipped and its tools exposure is Enabled, but an
-end-to-end MCP invocation is not yet verified, so MCP is not the
-selected bonus claim.
+server below is shipped, its tools exposure is Enabled, and a
+Connected-apps tool was invoked live in Rovo Studio on 18 Dec (see
+Status); a third-party MCP client invocation is not yet verified, so
+MCP is not the selected bonus claim.
 
 ## How it scores against the judging rubric
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, with invocation not yet proven (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **100 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
+| Technological Implementation | One context engine (`src/context.js` + `src/assemble.js`) feeding the Jira panel and the Rovo agent from the same bundle (verified live, same score); the MCP server declares the same five handlers, invoked live via Rovo Studio Connected apps on 18 Dec (see Status). Defensive Teamwork Graph client (`src/twg.js`): 6s per-call budget, backoff retries, `errors[]` inspected on HTTP 200, paging capped at the curated-query limit. **100 automated tests** run offline (`npm test`); `npm run check:claims` re-verifies the test count, scoring weights, seed arithmetic and evidence boundaries in README/JUDGES/WRITEUP/SUBMISSION against the code — live-site numbers below are dated screen observations, not script-verified. |
 | Design | Decision-first panel: the recommendation hero card sits above the fold, context below; progressive disclosure for the scoring breakdown; loading / empty / partial states are distinct and labelled. |
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
-| Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo verified; MCP declared, invocation unproven), with workload-aware delegation candidates and human-confirmed writes. Panel, confirmed priority/label writes, and delegation ranking ship together in one workflow; the Reassign write itself is implemented but not yet proven live (see Status). |
+| Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo verified; MCP tool invoked live in Rovo Studio 18 Dec), with workload-aware delegation candidates and human-confirmed writes. Panel, confirmed priority/label writes, and delegation ranking ship together in one workflow; the Reassign write was proven live on 18 Dec (MSD-36 reassigned and persisted after reload; see Status). |
 | Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed priority/label write, with delegation candidates when a real teammate exists. |
-| MCP surface (not the selected bonus) | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), but an end-to-end MCP invocation from a third-party client is not yet verified (see Status), so exposure is proven, invocation is not claimed. |
+| MCP surface (not the selected bonus) | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), and on 18 Dec the Suggest priority tool was invoked live from a Rovo Studio custom agent via Connected apps (MSD-19: 70/High, see Status); an end-to-end invocation from a third-party MCP client is not yet verified and is not claimed. |
 | Bonus selected: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
 
 ## What it does — one workflow, end to end
@@ -148,11 +149,12 @@ handler wiring and write re-validation locally, and is explicitly not
 a live MCP call. Live claims are dated screen observations listed in
 `EVIDENCE.md`, with their proof level.
 
-Status (re-verified on screen 17 Dec 2026; first proven 12–15 Dec): the panel is live on a Jira
+Status (re-verified on screen 18 Dec 2026; first proven 12–15 Dec): the panel is live on a Jira
 site — seeded hero **70/100 High** ("Overdue", "Blocks 2 issues",
 Bottleneck 12 open items vs threshold 10). Confirmed writes proven in
 Jira: **Apply priority** changed an issue Medium → High, and **Add
-label** persisted `triage-reviewed` after reload on KAN-22 (43/100
+label** persisted `triage-reviewed` after reload on KAN-22 and again
+on non-hero KAN-21 on 18 Dec (43/100
 Medium when that write was proven on 14 Dec; the same issue re-scored
 0/100 Low on 15 Dec as its urgency signals aged out, so 43 is a
 historical write-proof number, not its current score). On Atlassian's official Forge demo site the **Context Triage
@@ -160,12 +162,19 @@ Rovo agent** answered the same hero from real data — score 70, same
 reasons, same bottleneck and delegation candidates — with no context
 pasted in. The production **installation link is active** (Distribution
 → Sharing) and the app shows Installed/Admin in Connected apps
-(version 2.13.0); the **MCP tools exposure is Enabled** there. Not yet
-verified, and therefore not claimed: an end-to-end MCP invocation from
-a third-party MCP client (exposure Enabled is not an invocation), a
-confirmed **Reassign** write (on the test site the only visible
-assignee was the owner, so no candidate existed — the panel now
-states that reason explicitly), a clean-site install-swap. Atlassian's FSRT static scanner (v0.1.0, all
+(version 2.13.0); the **MCP tools exposure is Enabled** there. On
+18 Dec 2026, on the second site one-atlas-vdnv, a Rovo Studio custom
+agent invoked the Connected-apps **Suggest priority (development)**
+tool for MSD-19 and returned score 70, Priority High, reasons
+"Overdue by 9 days" and "Blocks 2 issues", bottleneck 11 open issues
+vs threshold 10; and a confirmed **Reassign** write moved non-hero
+MSD-36 from Aldi Ferdiansyah to Mitch Davis, persisted after reload
+(on the context-triage site Reassign stays unavailable because the
+owner belongs to no readable Atlassian team — the panel states that
+reason explicitly). Not yet verified, and therefore not claimed: an
+end-to-end MCP invocation from a third-party MCP client, and a
+clean-site install-swap (the second site already had the app
+installed, so its working panel is not a clean install). Atlassian's FSRT static scanner (v0.1.0, all
 seven scanners including secret-logging) ran on 15 Dec 2026 with zero
 findings and no scan errors. `npm audit`
 runs in CI on every push: panel **0 vulnerabilities** after the 12 Dec
