@@ -94,23 +94,22 @@ if (/not yet verified/i.test(readme) && /reachable at `https:\/\/mcp\.atlassian\
   failures.push('README claims MCP reachable while Status says live MCP call not yet verified');
 }
 
-// 6. Evidence-boundary guard (14 Dec): exposure Enabled and Add label /
-// Apply priority are proven; MCP invocation end-to-end and a confirmed
-// Reassign write are not. README must keep both boundaries explicit.
+// 6. Evidence-boundary guard (updated 18 Dec): exposure Enabled, Add
+// label / Apply priority, a Rovo Studio Connected-apps tool invocation
+// and a confirmed Reassign write are proven live (dated in README).
+// A third-party MCP client invocation and clean-site install-swap are
+// not; README must keep those boundaries explicit.
 if (!/MCP tools exposure is Enabled/i.test(readme)) {
   failures.push('README Status must state the proven MCP tools exposure (Enabled)');
 }
-if (!/end-to-end MCP invocation[^.]*not yet verified/i.test(readme)) {
-  failures.push('README Status must state MCP invocation end-to-end is not yet verified');
+if (!/third-party MCP client[^.]*not yet verified/i.test(readme)) {
+  failures.push('README must state third-party MCP client invocation is not yet verified');
 }
-if (/MCP invocation (is )?(proven|verified live)/i.test(readme)) {
-  failures.push('README claims MCP invocation proven while evidence is exposure-only');
+if (!/Suggest priority \(development\)/.test(readme) || !/MSD-36/.test(readme)) {
+  failures.push('README Status must carry the dated 18 Dec Studio invocation and Reassign evidence');
 }
-if (!/confirmed \*\*Reassign\*\* write \(on the test site/i.test(readme)) {
-  failures.push('README Status must keep Reassign write in the not-yet-verified list');
-}
-if (/Reassign (write )?(is )?(proven|verified)/i.test(readme)) {
-  failures.push('README claims Reassign write proven while no candidate existed on the test site');
+if (/third-party MCP (client )?invocation (is )?(proven|verified)/i.test(readme)) {
+  failures.push('README claims third-party MCP invocation proven without evidence');
 }
 
 // 7. KAN-22 score honesty guard (15 Dec): 43/100 was the score when the
@@ -144,17 +143,17 @@ for (const [name, doc] of Object.entries(allDocs)) {
     failures.push(`${name} claims the two lightest teammates unqualified; only at most six teammates are probed`);
   }
   if (/confirmed delegation/i.test(doc)) {
-    failures.push(`${name} claims confirmed delegation while the Reassign write is not yet proven live`);
+    failures.push(`${name} claims confirmed delegation unqualified; Reassign proof is dated/scoped in EVIDENCE.md`);
   }
   if (/can never disagree|zero disagreement/i.test(doc)) {
-    failures.push(`${name} claims surfaces can never disagree while MCP invocation is unproven`);
+    failures.push(`${name} claims surfaces can never disagree while third-party MCP invocation is unproven`);
   }
 }
-if (!/not yet proven/i.test(writeup) || !/Reassign/i.test(writeup)) {
-  failures.push('WRITEUP must keep the Reassign/MCP not-yet-proven boundary explicit');
+if (!/not claimed/i.test(writeup) || !/third-party MCP client/i.test(writeup)) {
+  failures.push('WRITEUP must keep the third-party MCP not-claimed boundary explicit');
 }
-if (!/- \[ \] Reassign confirmed write/.test(submission)) {
-  failures.push('SUBMISSION must keep Reassign confirmed write unchecked until proven live');
+if (!/- \[x\] Reassign confirmed write/.test(submission)) {
+  failures.push('SUBMISSION must record Reassign confirmed write proven 18 Dec');
 }
 if (!/- \[ \] MCP invocation end-to-end/.test(submission)) {
   failures.push('SUBMISSION must keep MCP invocation end-to-end unchecked until proven live');
@@ -219,7 +218,6 @@ for (const [name, doc] of Object.entries({ ...allDocs, EVIDENCE: evidence, SUPPO
 }
 for (const claim of [
   'MCP invocation end to end',
-  'Reassign confirmed write',
   'Clean-site install-swap',
 ]) {
   const row = new RegExp(`\\| ${claim}[^|]*\\| \\*\\*unproven\\*\\*`);
