@@ -4,10 +4,10 @@
 - **Category:** Apps for Business Teams
 - **Positioning:** Cross-Functional Work Intake, Dependency & Escalation Triage
 - **Bonus selected on Devpost (single-select, 16 Dec):** Best apps with
-  Teamwork Graph integration — proven live in the panel. MCP invocation
-  tool was invoked live in Rovo Studio on 18 Dec, but a third-party
-  MCP client invocation is unproven, so MCP is not the selected
-  bonus claim.
+  Teamwork Graph integration — proven live in the panel. MCP tool was
+  invoked live in Rovo Studio on 18 Dec and from our own third-party
+  MCP client on 19 Dec (KAN-21); MCP is not the selected bonus claim
+  because bonus selection is single-select.
 - **Deadline:** 22 Dec 2026, 12:00 PT = **23 Dec 2026, 03:00 WIB**
 - **Target submit:** 21 Dec 2026 · **Feature freeze:** 18 Dec 2026
 
@@ -20,7 +20,7 @@
 - [x] Bottleneck 12/10 + delegation candidates on screen (12 Dec MSD-19)
 - [x] Rovo agent same score 70 from real data (12 Dec Forge demo site)
 - [x] MCP tools exposure **Enabled** in Connected apps (14 Dec, persistent)
-- [ ] MCP invocation end-to-end proven from a third-party MCP client (exposure ≠ invocation)
+- [x] MCP invocation end-to-end proven from a third-party MCP client (19 Dec, own client, KAN-21 15/Low)
 - [ ] BIZOPS seeder + `JUDGES.md` verified on a clean site by an external
       tester (install-swap, by 16 Dec — D19)
 
@@ -49,7 +49,7 @@
 - [x] Rovo agent verified on Forge demo site; trial site stayed 0 agents
       (trial cancels 24 Dec); [x] MCP exposure Enabled 14 Dec;
       [x] Connected-apps tool invoked in Rovo Studio 18 Dec (MSD-19
-      70/High); [ ] third-party MCP client invocation
+      70/High); [x] third-party MCP client invocation 19 Dec (KAN-21)
 - [x] Production deploy live (installed version 2.13.0 in Connected apps,
       14 Dec; CI #27 d801dae success verified 15 Dec)
 - [x] Distribution → **Sharing** installation link active (14 Dec)
@@ -83,9 +83,10 @@ Run in this order; a failure cuts the matching claim, not the test:
       and Add label, both persisted after reload. Fail = cut write claims.
 - [x] K4 Reassign with a real second assignee/teammate: proven 18 Dec
       on one-atlas-vdnv MSD-36 -> Mitch Davis, persisted after reload.
-- [ ] K5 MCP invocation from a third-party client: still unproven.
-      Connected-apps Suggest priority tool invoked in Rovo Studio
-      18 Dec (MSD-19 70/High); MCP bonus claim stays unselected.
+- [x] K5 MCP invocation from a third-party client: proven 19 Dec
+      (own client, KAN-21 15/Low, bottleneck active). Connected-apps
+      Suggest priority tool also invoked in Rovo Studio 18 Dec
+      (MSD-19 70/High); MCP bonus claim stays unselected (single-select).
 - [ ] K6 Rovo agent on the clean site answers hero score/reasons.
       Fail = agent claim scoped to the Forge demo site only.
 - [x] K7 FSRT scan recorded 15 Dec 2026 (v0.1.0, 0 findings).

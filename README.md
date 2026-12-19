@@ -14,8 +14,7 @@ on Devpost (single-select): **Best apps with Teamwork Graph integration**
 — the graph drives visible panel decisions and is proven live. The MCP
 server below is shipped, its tools exposure is Enabled, and a
 Connected-apps tool was invoked live in Rovo Studio on 18 Dec, and on 19 Dec a third-party client (VS Code for Web) completed Atlassian OAuth against the MCP endpoint and listed all five tools as Running (see
-Status); a third-party MCP client invocation is not yet verified (the tool call itself still needs an agent host), so
-MCP is not the selected bonus claim.
+Status); and later on 19 Dec our own third-party MCP client completed Atlassian OAuth against the Forge MCP endpoint, listed all five tools, and invoked suggest-priority for KAN-21, returning score 15/Low with the bottleneck flag active (12 open items vs threshold 10) — see Status. MCP is still not the selected bonus claim because Devpost bonus selection is single-select.
 
 ## How it scores against the judging rubric
 
@@ -26,7 +25,7 @@ MCP is not the selected bonus claim.
 | Potential Impact | Built for the daily reality of ops, legal, marketing, sales, finance and support teams: intake that arrives without context, owners who silently become bottlenecks, launches blocked on approvals nobody escalated. |
 | Innovation / Idea | A deterministic, auditable priority engine (no LLM in the scoring path) behind agentic interfaces (Rovo verified; MCP tool invoked live in Rovo Studio 18 Dec), with workload-aware delegation candidates and human-confirmed writes. Panel, confirmed priority/label writes, and delegation ranking ship together in one workflow; the Reassign write was proven live on 18 Dec (MSD-36 reassigned and persisted after reload; see Status). |
 | Presentation | One complete business workflow, end to end, on demo data judges recreate in about a minute (`JUDGES.md`): intake → score → bottleneck → confirmed priority/label write, with delegation candidates when a real teammate exists. |
-| MCP surface (not the selected bonus) | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), and on 18 Dec the Suggest priority tool was invoked live from a Rovo Studio custom agent via Connected apps (MSD-19: 70/High, see Status); an end-to-end invocation from a third-party MCP client is not yet verified and is not claimed. |
+| MCP surface (not the selected bonus) | A real MCP **server** via the `rovo:mcp` module (not an MCP client): the same five tools as the agent actions, documented for third-party agents in `skill.md`; the endpoint form is `https://mcp.atlassian.com/forge/<appId>`; on our site the tools exposure is **Enabled** in Connected apps (14 Dec), and on 18 Dec the Suggest priority tool was invoked live from a Rovo Studio custom agent via Connected apps (MSD-19: 70/High, see Status); and on 19 Dec an end-to-end invocation from our own third-party MCP client returned a live result for KAN-21 (15/Low, bottleneck active; see Status). |
 | Bonus selected: Teamwork Graph | Curated Teamwork Graph queries drive visible decisions — goal links, team capacity, delegation — and the panel names the graph as its source, with a scope ledger showing which graph scopes were actually read on each run. |
 
 ## What it does — one workflow, end to end
@@ -171,8 +170,7 @@ vs threshold 10; and a confirmed **Reassign** write moved non-hero
 MSD-36 from Aldi Ferdiansyah to Mitch Davis, persisted after reload
 (on the context-triage site Reassign stays unavailable because the
 owner belongs to no readable Atlassian team — the panel states that
-reason explicitly). On 19 Dec 2026, Visual Studio Code for Web (a third-party MCP client) connected to `https://mcp.atlassian.com/forge/<appId>` through official Atlassian OAuth consent for the one-atlas-vdnv site and showed the server as Running with all five tools registered (backlog health, context brief, explain blockers, suggest priority, teamwork graph); VS Code for Web offers no direct tool-invoke control without an agent host, so no tool result was obtained there. Not yet verified, and therefore not claimed: an
-end-to-end MCP invocation from a third-party MCP client, and a
+reason explicitly). On 19 Dec 2026, Visual Studio Code for Web (a third-party MCP client) connected to `https://mcp.atlassian.com/forge/<appId>` through official Atlassian OAuth consent for the one-atlas-vdnv site and showed the server as Running with all five tools registered (backlog health, context brief, explain blockers, suggest priority, teamwork graph); VS Code for Web offers no direct tool-invoke control without an agent host, so no tool result was obtained there. Later on 19 Dec 2026, our own third-party MCP client (dynamic client registration at Atlassian's tenant authorization server, OAuth consent for the context-triage site, PKCE) connected to the Forge MCP endpoint, listed all five tools (get-issue-context, find-related-issues, who-is-involved, what-is-person-working-on, suggest-priority; development variants), and invoked suggest-priority for KAN-21: HTTP 200, score 15, Priority Low, reason "Due in 3 days", bottleneck active with 12 open items vs threshold 10, label triage-reviewed already present. Not yet verified, and therefore not claimed: a
 clean-site install-swap (the second site already had the app
 installed, so its working panel is not a clean install). Atlassian's FSRT static scanner (v0.1.0, all
 seven scanners including secret-logging) ran on 15 Dec 2026 with zero

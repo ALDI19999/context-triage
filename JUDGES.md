@@ -104,8 +104,7 @@ three surfaces.
   under Admin → Apps → Sites → *your site* → Connected apps → Context
   Triage → Tools (on our site this exposure already shows **Enabled**,
   and the Suggest priority tool was invoked live via Rovo Studio
-  Connected apps on 18 Dec; on 19 Dec VS Code for Web completed Atlassian OAuth against the endpoint and listed all five tools as Running, but an end-to-end third-party invocation result is
-  still being verified by us and is not claimed as proven), then
+  Connected apps on 18 Dec; on 19 Dec VS Code for Web completed Atlassian OAuth against the endpoint and listed all five tools as Running, and later on 19 Dec our own third-party MCP client invoked suggest-priority for KAN-21 live (15/Low, bottleneck active); that invocation result is dated in README/EVIDENCE.md), then
   connect your MCP client to
   `https://mcp.atlassian.com/forge/<appId>` and hand it `skill.md` from
   the repository.

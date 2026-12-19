@@ -1,10 +1,10 @@
-# Context Triage — Devpost write-up (final pending MCP invocation + video)
+# Context Triage — Devpost write-up
 
 > Panel 70/100, Apply priority + Add label confirmed writes and Rovo
-> agent verified on screen (12–14 Dec 2026); installation link active
-> and MCP tools exposure Enabled 14 Dec, but MCP invocation end-to-end
-> and a confirmed Reassign write are NOT yet proven — do not upgrade
-> those sentences until that proof exists. Numbers checked;
+> agent verified on screen (12–14 Dec 2026); installation link active,
+> MCP tools exposure Enabled 14 Dec, Reassign write proven 18 Dec, and
+> third-party MCP invocation proven 19 Dec (KAN-21). Clean-site
+> install-swap is NOT yet proven and is not claimed. Numbers checked;
 > `npm run check:claims` in the repo re-verifies the test count.
 > Target length: 900–1,200 words (2025 winners' median was 741; the
 > Business Teams winner ran about 1,100).
@@ -69,8 +69,9 @@ also declared as an **MCP server** (`rovo:mcp`, documented in
 exposure is Enabled in Connected apps, and on 18 Dec a Rovo Studio
 custom agent invoked the Suggest priority tool via Connected apps
 (MSD-19: 70/High, same reasons); an end-to-end invocation from a
-third-party MCP client is still being verified and is not claimed
-here. One engine behind the panel and the
+third-party MCP client returned a live result on 19 Dec (our own
+client, OAuth consent, suggest-priority for KAN-21: 15/Low, bottleneck
+active). A clean-site install-swap is not claimed here. One engine behind the panel and the
 agent (same bundle, same score, verified live); the MCP tools declare
 the same handlers.
 
