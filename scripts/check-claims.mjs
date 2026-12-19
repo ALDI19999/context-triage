@@ -97,20 +97,22 @@ if (/not yet verified/i.test(readme) && /reachable at `https:\/\/mcp\.atlassian\
 // 6. Evidence-boundary guard (updated 18 Dec): exposure Enabled, Add
 // label / Apply priority, a Rovo Studio Connected-apps tool invocation
 // and a confirmed Reassign write are proven live (dated in README).
-// A third-party MCP client invocation and clean-site install-swap are
-// not; README must keep those boundaries explicit.
+// A third-party MCP client invocation was proven live 19 Dec 2026
+// (own client, KAN-21 result dated in README); clean-site install-swap
+// is not proven; README must keep that boundary explicit.
 if (!/MCP tools exposure is Enabled/i.test(readme)) {
   failures.push('README Status must state the proven MCP tools exposure (Enabled)');
 }
-if (!/third-party MCP client[^.]*not yet verified/i.test(readme)) {
-  failures.push('README must state third-party MCP client invocation is not yet verified');
+if (!/third-party MCP client[^.]*KAN-21/i.test(readme)) {
+  failures.push('README must carry the dated 19 Dec third-party MCP invocation result for KAN-21');
+}
+if (!/clean-site install-swap/i.test(readme)) {
+  failures.push('README must keep clean-site install-swap unproven boundary explicit');
 }
 if (!/Suggest priority \(development\)/.test(readme) || !/MSD-36/.test(readme)) {
   failures.push('README Status must carry the dated 18 Dec Studio invocation and Reassign evidence');
 }
-if (/third-party MCP (client )?invocation (is )?(proven|verified)/i.test(readme)) {
-  failures.push('README claims third-party MCP invocation proven without evidence');
-}
+
 
 // 7. KAN-22 score honesty guard (15 Dec): 43/100 was the score when the
 // Add label write was proven on 14 Dec; the issue re-scored 0/100 Low on
@@ -146,17 +148,17 @@ for (const [name, doc] of Object.entries(allDocs)) {
     failures.push(`${name} claims confirmed delegation unqualified; Reassign proof is dated/scoped in EVIDENCE.md`);
   }
   if (/can never disagree|zero disagreement/i.test(doc)) {
-    failures.push(`${name} claims surfaces can never disagree while third-party MCP invocation is unproven`);
+    failures.push(`${name} claims surfaces can never disagree unqualified`);
   }
 }
-if (!/not claimed/i.test(writeup) || !/third-party MCP client/i.test(writeup)) {
-  failures.push('WRITEUP must keep the third-party MCP not-claimed boundary explicit');
+if (!/not claimed/i.test(writeup) || !/clean-site install-swap/i.test(writeup)) {
+  failures.push('WRITEUP must keep the clean-site install-swap not-claimed boundary explicit');
 }
 if (!/- \[x\] Reassign confirmed write/.test(submission)) {
   failures.push('SUBMISSION must record Reassign confirmed write proven 18 Dec');
 }
-if (!/- \[ \] MCP invocation end-to-end/.test(submission)) {
-  failures.push('SUBMISSION must keep MCP invocation end-to-end unchecked until proven live');
+if (!/- \[x\] MCP invocation end-to-end/.test(submission)) {
+  failures.push('SUBMISSION must record MCP invocation end-to-end proven 19 Dec');
 }
 const writeupTests = /(\d+) automated tests/.exec(writeup);
 if (!writeupTests || Number(writeupTests[1]) !== realPass) {
@@ -217,7 +219,6 @@ for (const [name, doc] of Object.entries({ ...allDocs, EVIDENCE: evidence, SUPPO
   }
 }
 for (const claim of [
-  'MCP invocation end to end',
   'Clean-site install-swap',
 ]) {
   const row = new RegExp(`\\| ${claim}[^|]*\\| \\*\\*unproven\\*\\*`);
