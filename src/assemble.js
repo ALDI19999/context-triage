@@ -257,6 +257,12 @@ function assembleContext(parts) {
           m.name.trim() !== '' &&
           Number.isFinite(m.openCount) &&
           m.openCount >= 0 &&
+          // Proven-lighter only (19 Dec audit): a candidate at/above the
+          // owner's load, or with a truncated floor that cannot prove it
+          // is lighter, must not be offered as a "lighter teammate".
+          assigneeOpenCount !== null &&
+          m.openCount < assigneeOpenCount &&
+          !m.openCountTruncated &&
           !seen.has(m.accountId) &&
           seen.add(m.accountId),
       )
@@ -298,7 +304,7 @@ function assembleContext(parts) {
           : 'Reassign unavailable: teammate workloads could not be read, so no delegation candidate can be named honestly.';
     } else {
       reassignReason =
-        'Reassign unavailable: no teammate other than the current owner was found with a readable workload (single-user team or site).';
+        'Reassign unavailable: no teammate was proven lighter than the current owner with a readable, untruncated workload.';
     }
   }
   const reassign = {

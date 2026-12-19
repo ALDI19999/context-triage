@@ -87,7 +87,7 @@ function scoreIssue(input) {
 
   const isDone =
     DONE_STATUS_NAMES.has(String(statusName).trim().toLowerCase()) ||
-    String(input.statusCategoryKey || '').trim().toLowerCase() === 'done';
+    String((input && input.statusCategoryKey) || '').trim().toLowerCase() === 'done';
 
   const scored = []; // {points, text}
   let dueInDays = null;
