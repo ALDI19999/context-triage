@@ -104,7 +104,7 @@ three surfaces.
   under Admin → Apps → Sites → *your site* → Connected apps → Context
   Triage → Tools (on our site this exposure already shows **Enabled**,
   and the Suggest priority tool was invoked live via Rovo Studio
-  Connected apps on 18 Dec; an end-to-end third-party invocation is
+  Connected apps on 18 Dec; on 19 Dec VS Code for Web completed Atlassian OAuth against the endpoint and listed all five tools as Running, but an end-to-end third-party invocation result is
   still being verified by us and is not claimed as proven), then
   connect your MCP client to
   `https://mcp.atlassian.com/forge/<appId>` and hand it `skill.md` from
