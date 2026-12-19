@@ -194,6 +194,8 @@ test('empty input object does not crash', () => {
   const r = scoreIssue({});
   assert.equal(r.score, 0);
   assert.equal(r.level, 'Low');
+  assert.equal(scoreIssue(null).score, 0);
+  assert.equal(scoreIssue(undefined).level, 'Low');
 });
 
 test('negative or fractional counts are normalised, never negative points', () => {

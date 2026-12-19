@@ -197,11 +197,16 @@ test('teammate probing caps at six teammates, owner excluded first', () => {
   assert.ok(withOwner.every((m) => m.accountId !== 'owner-1'));
 });
 
-test('candidate open count carries its truncation flag into the bundle', () => {
-  const b = bundle({
+test('heavier or truncated candidate is not offered as lighter teammate', () => {
+  const heavy = bundle({
     teamLoads: [{ name: 'Priya', accountId: 'p1', openCount: 100, openCountTruncated: true }],
   });
-  assert.equal(b.reassign.candidates[0].openCountTruncated, true);
+  assert.equal(heavy.reassign.available, false);
+  assert.match(heavy.reassign.reason, /proven lighter/);
+  const equal = bundle({
+    teamLoads: [{ name: 'Priya', accountId: 'p1', openCount: 12 }],
+  });
+  assert.equal(equal.reassign.available, false);
 });
 
 test('normalizeIssueKey accepts real keys, rejects garbage', () => {

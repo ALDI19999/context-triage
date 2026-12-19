@@ -80,7 +80,7 @@ test('only the owner visible (KAN-22 shape) -> unavailable with single-user reas
   });
   assert.equal(b.reassign.available, false);
   assert.deepEqual(b.reassign.candidates, []);
-  assert.match(b.reassign.reason, /no teammate other than the current owner/);
+  assert.match(b.reassign.reason, /proven lighter/);
 });
 
 test('owner not a bottleneck -> unavailable, reason carries the counts', () => {
@@ -170,7 +170,7 @@ test('partial team-member read is surfaced in bundle notes, not hidden', () => {
   assert.ok(b.notes.some((n) => /partially read/.test(n)));
 });
 
-test('truncated workload floor never outranks an equal exact count', () => {
+test('truncated workload floor is not proven lighter and is excluded', () => {
   const b = bundle({
     assignee: OWNER,
     openCount: 12,
@@ -179,7 +179,7 @@ test('truncated workload floor never outranks an equal exact count', () => {
       { name: 'Exact', accountId: 'e1', openCount: 2 },
     ],
   });
-  assert.deepEqual(b.reassign.candidates.map((c) => c.name), ['Exact', 'CutOff']);
+  assert.deepEqual(b.reassign.candidates.map((c) => c.name), ['Exact']);
 });
 
 test('write re-validation refuses the owner even if listed as a candidate', () => {
