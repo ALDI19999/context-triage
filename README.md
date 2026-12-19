@@ -13,8 +13,8 @@ Codegeist 2026 · Category: **Apps for Business Teams** · Bonus selected
 on Devpost (single-select): **Best apps with Teamwork Graph integration**
 — the graph drives visible panel decisions and is proven live. The MCP
 server below is shipped, its tools exposure is Enabled, and a
-Connected-apps tool was invoked live in Rovo Studio on 18 Dec (see
-Status); a third-party MCP client invocation is not yet verified, so
+Connected-apps tool was invoked live in Rovo Studio on 18 Dec, and on 19 Dec a third-party client (VS Code for Web) completed Atlassian OAuth against the MCP endpoint and listed all five tools as Running (see
+Status); a third-party MCP client invocation is not yet verified (the tool call itself still needs an agent host), so
 MCP is not the selected bonus claim.
 
 ## How it scores against the judging rubric
@@ -171,7 +171,7 @@ vs threshold 10; and a confirmed **Reassign** write moved non-hero
 MSD-36 from Aldi Ferdiansyah to Mitch Davis, persisted after reload
 (on the context-triage site Reassign stays unavailable because the
 owner belongs to no readable Atlassian team — the panel states that
-reason explicitly). Not yet verified, and therefore not claimed: an
+reason explicitly). On 19 Dec 2026, Visual Studio Code for Web (a third-party MCP client) connected to `https://mcp.atlassian.com/forge/<appId>` through official Atlassian OAuth consent for the one-atlas-vdnv site and showed the server as Running with all five tools registered (backlog health, context brief, explain blockers, suggest priority, teamwork graph); VS Code for Web offers no direct tool-invoke control without an agent host, so no tool result was obtained there. Not yet verified, and therefore not claimed: an
 end-to-end MCP invocation from a third-party MCP client, and a
 clean-site install-swap (the second site already had the app
 installed, so its working panel is not a clean install). Atlassian's FSRT static scanner (v0.1.0, all
