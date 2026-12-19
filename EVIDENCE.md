@@ -22,7 +22,8 @@ Devpost gallery below.
 | Panel bundle builds | offline | `cd static/context-panel && npm ci && npm run build` |
 | Kill-test audit regressions (unreadable issue, done links, write re-validation) | offline | `test/audit-2026-12-15.test.js`, 15 Dec 2026; live write paths unchanged in shape |
 | Connected-apps tool invocation in Rovo Studio | live | 18 Dec 2026, one-atlas-vdnv: custom agent called Suggest priority (development) for MSD-19, returned 70/High, overdue 9 days, blocks 2, bottleneck 11 vs 10 |
-| MCP invocation end to end from a third-party client | **unproven** | Studio Connected-apps invocation above is not a third-party client call |
+| Third-party MCP client connection + tool registration | live | 19 Dec 2026, VS Code for Web: official Atlassian OAuth consent for one-atlas-vdnv, server Running, 5 tools listed (incl. suggest_priority_development); no direct invoke control without an agent host, so no tool result obtained | |
+| MCP invocation end to end from a third-party client | **unproven** | Studio Connected-apps invocation and the VS Code connection above are not a third-party tool call result |
 | Reassign confirmed write | live | 18 Dec 2026, one-atlas-vdnv MSD-36: Aldi Ferdiansyah -> Mitch Davis, assignee persisted after reload; on context-triage site still unavailable (no readable team) |
 | Add label on non-hero seed issue | live | 18 Dec 2026, KAN-21: labels bizops-seed + triage-reviewed after reload |
 | Clean-site install-swap via installation link (other org) | **unproven** | 18 Dec: only two existing sites (context-triage, one-atlas-vdnv) and the second already had the app installed/seeded, panel working there is not a clean install |
