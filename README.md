@@ -170,9 +170,15 @@ vs threshold 10; and a confirmed **Reassign** write moved non-hero
 MSD-36 from Aldi Ferdiansyah to Mitch Davis, persisted after reload
 (on the context-triage site Reassign stays unavailable because the
 owner belongs to no readable Atlassian team — the panel states that
-reason explicitly). On 19 Dec 2026, Visual Studio Code for Web (a third-party MCP client) connected to `https://mcp.atlassian.com/forge/<appId>` through official Atlassian OAuth consent for the one-atlas-vdnv site and showed the server as Running with all five tools registered (backlog health, context brief, explain blockers, suggest priority, teamwork graph); VS Code for Web offers no direct tool-invoke control without an agent host, so no tool result was obtained there. Later on 19 Dec 2026, our own third-party MCP client (dynamic client registration at Atlassian's tenant authorization server, OAuth consent for the context-triage site, PKCE) connected to the Forge MCP endpoint, listed all five tools (get-issue-context, find-related-issues, who-is-involved, what-is-person-working-on, suggest-priority; development variants), and invoked suggest-priority for KAN-21: HTTP 200, score 15, Priority Low, reason "Due in 3 days", bottleneck active with 12 open items vs threshold 10, label triage-reviewed already present. Not yet verified, and therefore not claimed: a
-clean-site install-swap (the second site already had the app
-installed, so its working panel is not a clean install). Atlassian's FSRT static scanner (v0.1.0, all
+reason explicitly). On 19 Dec 2026, Visual Studio Code for Web (a third-party MCP client) connected to `https://mcp.atlassian.com/forge/<appId>` through official Atlassian OAuth consent for the one-atlas-vdnv site and showed the server as Running with all five tools registered (backlog health, context brief, explain blockers, suggest priority, teamwork graph); VS Code for Web offers no direct tool-invoke control without an agent host, so no tool result was obtained there. Later on 19 Dec 2026, our own third-party MCP client (dynamic client registration at Atlassian's tenant authorization server, OAuth consent for the context-triage site, PKCE) connected to the Forge MCP endpoint, listed all five tools (get-issue-context, find-related-issues, who-is-involved, what-is-person-working-on, suggest-priority; development variants), and invoked suggest-priority for KAN-21: HTTP 200, score 15, Priority Low, reason "Due in 3 days", bottleneck active with 12 open items vs threshold 10, label triage-reviewed already present. On 20 Dec 2026 the judge
+installation link was exercised end to end on a brand-new Jira Free
+site in our own account (context-triage-clean-20261220.atlassian.net):
+install succeeded, the seeder created 19 issues in under a minute,
+hero KAN-5 scored 70/100 High with bottleneck 12 vs threshold 10, and
+Apply priority High persisted after reload. That is a fresh-site proof
+in our own account only — an other-org clean-site install-swap is
+still not verified and therefore not claimed, and Rovo/MCP were not
+tested on that Free site. Atlassian's FSRT static scanner (v0.1.0, all
 seven scanners including secret-logging) ran on 15 Dec 2026 with zero
 findings and no scan errors. `npm audit`
 runs in CI on every push: panel **0 vulnerabilities** after the 12 Dec
