@@ -3,8 +3,10 @@
 > Panel 70/100, Apply priority + Add label confirmed writes and Rovo
 > agent verified on screen (12–14 Dec 2026); installation link active,
 > MCP tools exposure Enabled 14 Dec, Reassign write proven 18 Dec, and
-> third-party MCP invocation proven 19 Dec (KAN-21). Clean-site
-> install-swap is NOT yet proven and is not claimed. Numbers checked;
+> third-party MCP invocation proven 19 Dec (KAN-21), fresh-site install
+> via the judge link proven 20 Dec on a new Free site in our own
+> account (seeded 19, hero 70/High, write persisted). An other-org
+> clean-site install-swap is NOT proven and is not claimed. Numbers checked;
 > `npm run check:claims` in the repo re-verifies the test count.
 > Target length: 900–1,200 words (2025 winners' median was 741; the
 > Business Teams winner ran about 1,100).
@@ -71,7 +73,7 @@ custom agent invoked the Suggest priority tool via Connected apps
 (MSD-19: 70/High, same reasons); an end-to-end invocation from a
 third-party MCP client returned a live result on 19 Dec (our own
 client, OAuth consent, suggest-priority for KAN-21: 15/Low, bottleneck
-active). A clean-site install-swap is not claimed here. One engine behind the panel and the
+active). On 20 Dec the judge installation link installed the app on a brand-new Free site in our own account and the seeder rebuilt the scenario there (19 issues, hero 70/High, Apply priority persisted); an other-org clean-site install-swap is not claimed here. One engine behind the panel and the
 agent (same bundle, same score, verified live); the MCP tools declare
 the same handlers.
 
