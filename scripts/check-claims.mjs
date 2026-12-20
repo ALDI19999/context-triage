@@ -98,8 +98,10 @@ if (/not yet verified/i.test(readme) && /reachable at `https:\/\/mcp\.atlassian\
 // label / Apply priority, a Rovo Studio Connected-apps tool invocation
 // and a confirmed Reassign write are proven live (dated in README).
 // A third-party MCP client invocation was proven live 19 Dec 2026
-// (own client, KAN-21 result dated in README); clean-site install-swap
-// is not proven; README must keep that boundary explicit.
+// (own client, KAN-21 result dated in README). A fresh-site install via
+// the judge link was proven live 20 Dec 2026 on a new Free site in our
+// own account (bounded); an other-org clean-site install-swap is still
+// not proven; README must keep both the proof and that boundary explicit.
 if (!/MCP tools exposure is Enabled/i.test(readme)) {
   failures.push('README Status must state the proven MCP tools exposure (Enabled)');
 }
@@ -108,6 +110,9 @@ if (!/third-party MCP client[^.]*KAN-21/i.test(readme)) {
 }
 if (!/clean-site install-swap/i.test(readme)) {
   failures.push('README must keep clean-site install-swap unproven boundary explicit');
+}
+if (!/20 Dec 2026/.test(readme) || !/context-triage-clean-20261220/.test(readme)) {
+  failures.push('README must carry the dated 20 Dec bounded fresh-site install proof');
 }
 if (!/Suggest priority \(development\)/.test(readme) || !/MSD-36/.test(readme)) {
   failures.push('README Status must carry the dated 18 Dec Studio invocation and Reassign evidence');
@@ -217,6 +222,12 @@ for (const [name, doc] of Object.entries({ ...allDocs, EVIDENCE: evidence, SUPPO
       failures.push(`${name} prints ${m[1]} tests but the suite passes ${realPass}`);
     }
   }
+}
+if (!/Fresh-site install via judge installation link \(own account, bounded\) \| live \| 20 Dec 2026/.test(evidence)) {
+  failures.push('EVIDENCE.md must keep the dated 20 Dec bounded fresh-site install row marked live');
+}
+if (!/youtu\.be\/MSBW97enDh8/.test(evidence) || /B054yOpoamc/.test(evidence)) {
+  failures.push('EVIDENCE.md video row must point at the live demo MSBW97enDh8, not the rejected earlier video');
 }
 for (const claim of [
   'Clean-site install-swap',
