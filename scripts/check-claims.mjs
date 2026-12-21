@@ -229,6 +229,16 @@ if (!/Fresh-site install via judge installation link \(own account, bounded\) \|
 if (!/youtu\.be\/MSBW97enDh8/.test(evidence) || /B054yOpoamc/.test(evidence)) {
   failures.push('EVIDENCE.md video row must point at the live demo MSBW97enDh8, not the rejected earlier video');
 }
+// 21 Dec: SUBMISSION.md still pointed at the rejected video while
+// EVIDENCE was fixed — the rejected ID must not survive in ANY doc.
+for (const [name, doc] of Object.entries({ ...allDocs, EVIDENCE: evidence })) {
+  if (/B054yOpoamc/.test(doc)) {
+  failures.push(`${name} still references the rejected demo video B054yOpoamc`);
+    }
+    }
+if (!/youtu\.be\/MSBW97enDh8/.test(submission)) {
+  failures.push('SUBMISSION.md must point at the live demo video MSBW97enDh8');
+  }
 for (const claim of [
   'Clean-site install-swap',
 ]) {
