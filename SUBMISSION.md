@@ -27,9 +27,13 @@
 ## Submission assets
 
 - [x] Installation link active (14 Dec, Distribution → Sharing, production v2.13.0 Installed/Admin)
+- [x] Fresh-site install with that link (20 Dec, bounded: new Jira Free
+      site in our own account, seeded 19, hero 70/High, Apply priority
+      persisted; Rovo/MCP not tested there)
 - [ ] Clean-site install-swap with that link (not our organisation)
-- [x] Video public YouTube 1:42 (16 Dec, https://youtu.be/B054yOpoamc,
-      re-verified public 17 Dec) and filled into the Devpost draft
+- [x] Video public YouTube 1:34 (20 Dec, https://youtu.be/MSBW97enDh8 —
+      live screen recording of the Forge app inside Jira, replacing the
+      earlier video Devpost rejected) in the Devpost gallery
 - [x] Write-up in Devpost Project details (SUBMITTED 5/5, re-verified
       18 Dec: overview + details + gallery of 4 real screenshots)
 - [x] Testing instructions in the Devpost form, including the sentence:
@@ -40,7 +44,7 @@
       12 Dec fix, root 7 moderate transitive Forge SDK advisories
       recorded in README (not "clean" — do not claim clean)
 
-## Open blockers (status 18 Dec 2026)
+## Open blockers (status 20 Dec 2026)
 
 - [x] Atlassian developer site exists (context-triage.atlassian.net);
       Forge secrets live in GitHub Secrets (never in chat)
@@ -54,8 +58,9 @@
       14 Dec; CI #27 d801dae success verified 15 Dec)
 - [x] Distribution → **Sharing** installation link active (14 Dec)
 - [ ] Clean-site install-swap test with the installation link
-- [x] Video public 16 Dec; [x] Devpost SUBMITTED 5/5 (re-verified
-      18 Dec, edit window to 22 Dec 15:00 EST); [x] FSRT scan 15 Dec
+- [x] Live demo video public 20 Dec (MSBW97enDh8); [x] Devpost
+      SUBMITTED 5/5 (re-verified 20 Dec, edit window to 22 Dec 12:00 PT);
+      [x] FSRT scan 15 Dec
 - [x] Evidence-honesty audit 15 Dec: scope ledger not-attempted state,
       all-signal reasons, Done-category scoring, seed-repair checklist
       shown in panel, cross-document claim guards in check:claims
